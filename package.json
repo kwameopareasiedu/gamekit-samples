@@ -6,9 +6,14 @@
   "author": "Kwame Opare Asiedu",
   "license": "MIT",
   "private": true,
+  "packageManager": "yarn@1.22.22",
   "workspaces": [
     "packages/*"
   ],
+  "scripts": {
+    "dev": "turbo dev",
+    "build": "turbo build"
+  },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "eslint": "^10.13.0",
