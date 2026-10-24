@@ -1,11 +1,11 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { playerMarker } from "@/ecs/entities/player.ts";
 import { KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP, keyHeld } from "gamekit-engine/core/input";
-import { debug, getTimeDelta } from "gamekit-engine/utils/helpers";
+import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { getEntityComponent } from "gamekit-engine/core/entity";
 import { transform } from "gamekit-engine/prefabs/component";
-import { cos, isPracticallyZero, lerp, radToDeg, sin } from "gamekit-engine/utils/math";
-import { focus, orient } from "gamekit-engine/core/camera";
+import { cos, isPracticallyZero, lerp, sin } from "gamekit-engine/utils/math";
+import { focusCamera, orientCamera } from "gamekit-engine/core/camera";
 import { orientListener } from "gamekit-engine/core/audio";
 
 export const playerDriver = createSystem({
@@ -40,7 +40,7 @@ export const playerDriver = createSystem({
       state.velocity = lerp(state.velocity, 0, state.deceleration * dt);
       pos[0] += state.velocity * sin(rot) * dt;
       pos[1] += state.velocity * cos(rot) * dt;
-      focus(...pos);
+      focusCamera(...pos);
     }
 
     if (keyHeld(KEY_LEFT)) {
@@ -55,9 +55,9 @@ export const playerDriver = createSystem({
       state.turnSpeed = lerp(state.turnSpeed, 0, state.turnAcceleration * dt);
       tx.rot += state.turnSpeed;
       orientListener(tx.rot);
-      orient(-tx.rot);
+      orientCamera(-tx.rot);
     }
 
-//    debug("player", pos[0].toFixed(0), pos[1].toFixed(0), radToDeg(rot).toFixed(0));
+    //    debug("player", pos[0].toFixed(0), pos[1].toFixed(0), radToDeg(rot).toFixed(0));
   },
 });

@@ -1,6 +1,9 @@
 @theme {
   --animate-blink: blink 1s step-start infinite;
+  --animate-terminal-enter: terminal-enter 3s ease-in forwards;
+  --animate-terminal-exit: terminal-exit 3s ease-in forwards;
   --font-space-age: space-age, sans-serif;
+  --font-terminal-16: terminal-16, serif;
 }
 
 @layer utilities {
@@ -19,12 +22,26 @@ input[type="range"] {
   }
 }
 
+button {
+  &:hover {
+    @apply cursor-pointer;
+  }
+}
+
 @font-face {
   font-family: space-age;
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url("/space-age.ttf") format(truetype);
+  src: url(/space-age.ttf) format(truetype);
+}
+
+@font-face {
+  font-family: terminal-16;
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url(/terminal-16-unicode.ttf) format(truetype);
 }
 
 @keyframes blink {
@@ -68,5 +85,35 @@ input[type="range"] {
   }
   to {
     opacity: 0;
+  }
+}
+
+@keyframes terminal-enter {
+  0%, 45% {
+    max-width: 0;
+    max-height: 0;
+  }
+  50%, 55% {
+    max-width: 36rem;
+    max-height: 0;
+  }
+  60%, 100% {
+    max-width: 36rem;
+    max-height: 24rem;
+  }
+}
+
+@keyframes terminal-exit {
+  0%, 45% {
+    max-width: 36rem;
+    max-height: 24rem;
+  }
+  50%, 55% {
+    max-width: 36rem;
+    max-height: 0;
+  }
+  60%, 100% {
+    max-width: 0;
+    max-height: 0;
   }
 }

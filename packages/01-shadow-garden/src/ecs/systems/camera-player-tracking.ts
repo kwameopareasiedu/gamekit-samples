@@ -1,6 +1,6 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
-import { focus } from "gamekit-engine/core/camera";
+import { focusCamera } from "gamekit-engine/core/camera";
 import { clamp, isPracticallyEqual, lerp } from "gamekit-engine/utils/math";
 import { getResolution } from "gamekit-engine/core/app";
 
@@ -30,7 +30,7 @@ export const cameraPlayerTracking = createSystem({
       !isPracticallyEqual(state.cameraPos[0], state.targetPos[0]) ||
       !isPracticallyEqual(state.cameraPos[1], state.targetPos[1])
     ) {
-      focus(state.cameraPos[0], state.cameraPos[1]);
+      focusCamera(state.cameraPos[0], state.cameraPos[1]);
     }
   },
   react: {

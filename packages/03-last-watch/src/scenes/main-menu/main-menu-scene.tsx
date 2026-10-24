@@ -1,9 +1,9 @@
 import { loadScene } from "gamekit-engine/core/app";
 import { getAssetUrl } from "gamekit-engine/core/assets";
 import { createScene } from "gamekit-engine/core/scene";
-import { createUI, state } from "gamekit-engine/core/ui";
+import { createUI, useState } from "gamekit-engine/core/ui";
 import { cn } from "gamekit-engine/utils/helpers";
-import { createCinematicIntroScene } from "@/scenes/cinematic-intro/cinematic-intro-scene.tsx";
+import { introScene } from "@/scenes/intro/intro-scene.tsx";
 
 export function createMainMenuScene() {
   return createScene({
@@ -20,7 +20,7 @@ export function createMainMenuScene() {
 }
 
 function MainMenu() {
-  const [action, setAction] = state<string>("");
+  const [action, setAction] = useState<string>("");
 
   function handleAction(userAction: string) {
     setAction(userAction);
@@ -30,7 +30,7 @@ function MainMenu() {
     if (ev.animationName === "fade-out") {
       switch (action) {
         case "play":
-          loadScene(createCinematicIntroScene());
+          loadScene(introScene);
           break;
         // TODO: Rest of menu items
       }

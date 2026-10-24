@@ -1,9 +1,9 @@
 import { init } from "gamekit-engine/core/app";
-import { createMainMenuScene } from "@/scenes/main-menu/main-menu-scene.tsx";
+import { introScene } from "@/scenes/intro/intro-scene.tsx";
 
 export default async function () {
   await init({
-    initialScene: createMainMenuScene(),
+    initialScene: introScene,
     //      createScene({
     //      id: "first-scene",
     //      assets: [{ src: "nebula.png", type: "image" }],
