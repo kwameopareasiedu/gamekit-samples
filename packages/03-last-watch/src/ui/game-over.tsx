@@ -1,4 +1,4 @@
-import { GameOverReason } from "@/objects/ship.ts";
+import { GameOverReason } from "@/scenes/gameplay/systems/ship-manager.ts";
 
 interface GameOverProps {
   reason: GameOverReason;

@@ -1,7 +1,7 @@
 import { ref, state } from "gamekit-engine/core/ui";
 import { SVG } from "gamekit-engine/prefabs/ui";
 import { cn } from "gamekit-engine/utils/helpers";
-import { ShipSystem } from "@/objects/ship.ts";
+import { ShipSystem } from "@/scenes/gameplay/systems/ship-manager.ts";
 
 interface SystemPanelProps {
   class?: string;

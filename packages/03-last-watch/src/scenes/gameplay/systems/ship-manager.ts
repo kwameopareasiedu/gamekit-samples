@@ -2,7 +2,7 @@ import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { emitEvent, removeEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { transform } from "gamekit-engine/prefabs/component";
+import { sprite, transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
 
@@ -134,7 +134,11 @@ export const shipSystems = createComponentFactory(
   { requires: [transform] },
 );
 
-export const ship = createEntity("ship", [transform(), shipSystems()]);
+export const ship = createEntity("ship", [
+  transform({ pos: [-128, 0], hmr: true }),
+  sprite({ src: "images/ship.png", size: [225, 96], layer: 1 }),
+  shipSystems(),
+]);
 
 export const shipUpdater = createSystem({
   id: "ship-updater",

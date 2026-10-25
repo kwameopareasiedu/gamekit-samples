@@ -1,4 +1,4 @@
-import { GameOverReason, ShipEvent, ShipSystem, shipSystems } from "@/objects/ship.ts";
+import { GameOverReason, ShipEvent, ShipSystem, shipSystems } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
 
 export type UIState = {

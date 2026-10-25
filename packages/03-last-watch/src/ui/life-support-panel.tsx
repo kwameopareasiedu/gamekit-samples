@@ -1,4 +1,4 @@
-import { ShipEvent } from "@/objects/ship.ts";
+import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent, getUiState } from "gamekit-engine/core/scene";
 import { changePowerOrder, UIState } from "@/ui/common.ts";
 import { SystemPanel } from "@/ui/system-panel.tsx";

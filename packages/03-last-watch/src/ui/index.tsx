@@ -1,5 +1,5 @@
 import { createUI } from "gamekit-engine/core/ui";
-import { ShipEvent, ShipSystem } from "@/objects/ship.ts";
+import { ShipEvent, ShipSystem } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { ReactorPanel } from "@/ui/reactor-panel.tsx";
 import { RadiatorPanel } from "@/ui/radiator-panel.tsx";
 import { ShieldPanel } from "@/ui/shield-panel.tsx";
@@ -74,7 +74,7 @@ export const userInterface = createUI({
       },
     };
   },
-  get({ state }) {
+  get() {
     return (
       <div class="size-full">
         <div class="absolute left-0 right-0 bottom-0 grid grid-cols-4 gap-2">

@@ -2,7 +2,7 @@ import { SystemPanel } from "@/ui/system-panel.tsx";
 import { Indicator } from "@/ui/indicator.tsx";
 import { changePowerOrder, UIState } from "@/ui/common.ts";
 import { emitEvent, getUiState } from "gamekit-engine/core/scene";
-import { ShipEvent } from "@/objects/ship.ts";
+import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { SVG } from "gamekit-engine/prefabs/ui";
 import { Slider } from "@/ui/slider.tsx";
 

@@ -4,20 +4,12 @@ import { addEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { sprite, transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
-import { ShipEvent } from "@/objects/ship.ts";
+import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 
 const TILE_SIZE = 1024;
 const SPEED_MULTIPLIER = 150;
 
 const marker = createComponentFactory("backdrop-marker", () => ({}));
-
-function createBackdropEntity(x: number, y: number) {
-  return createEntity("backdrop", [
-    transform({ pos: [x, y] }),
-    sprite({ src: "nebula.png", size: [TILE_SIZE, TILE_SIZE] }),
-    marker(),
-  ]);
-}
 
 export const backdropManager = createSystem({
   id: "backdrop-manager",
@@ -53,3 +45,11 @@ export const backdropManager = createSystem({
     },
   },
 });
+
+function createBackdropEntity(x: number, y: number) {
+  return createEntity("backdrop", [
+    transform({ pos: [x, y] }),
+    sprite({ src: "images/nebula.png", size: [TILE_SIZE, TILE_SIZE] }),
+    marker(),
+  ]);
+}

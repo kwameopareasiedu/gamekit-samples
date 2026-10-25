@@ -1,10 +1,9 @@
 import { init } from "gamekit-engine/core/app";
-import { introScene } from "@/scenes/intro/intro-scene.tsx";
-import { openingCreditsScene } from "@/scenes/opening-credits/opening-credits-scene.tsx";
+import { gameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 
 export default async function () {
   await init({
-    initialScene: openingCreditsScene,
+    initialScene: gameplayScene,
     //      createScene({
     //      id: "first-scene",
     //      assets: [{ src: "nebula.png", type: "image" }],
