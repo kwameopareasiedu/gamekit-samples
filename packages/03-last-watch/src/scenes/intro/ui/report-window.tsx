@@ -1,6 +1,5 @@
-import { TypewriterText } from "@/scenes/intro/ui/typewriter-text.tsx";
 import { createPlayback, disposePlayback, startPlayback } from "gamekit-engine/core/audio";
-import { onmount, onunmount, scopedState } from "gamekit-engine/core/ui";
+import { onmount, onunmount, ref, scopedState } from "gamekit-engine/core/ui";
 import { cn } from "gamekit-engine/utils/helpers";
 
 interface ReportWindowProps {
@@ -42,7 +41,7 @@ export function ReportWindow({ lines, audioSrc, class: clazz, onExit }: ReportWi
   return (
     <div
       class={cn(
-        "relative w-full overflow-hidden border-2",
+        "relative w-full overflow-hidden border-2 rounded",
         playbackEnded ? "animate-terminal-exit" : playback !== -1 ? "animate-terminal-enter" : "max-w-0 max-h-0",
         clazz,
       )}
@@ -56,15 +55,60 @@ export function ReportWindow({ lines, audioSrc, class: clazz, onExit }: ReportWi
       </div>
 
       <div class="absolute top-0 left-0 size-full px-4 py-2.5 font-mono">
-        {lines.slice(0, index + 1).map((line, idx) => (
-          <TypewriterText
-            key={line.text}
-            text={line.text}
-            delayMs={line.delayMs}
-            oncomplete={() => setIndex(idx + 1)}
-          />
-        ))}
+        {playback !== -1 &&
+          lines
+            .slice(0, index + 1)
+            .map((line, idx) => (
+              <TypewriterText
+                key={line.text}
+                text={line.text}
+                delayMs={line.delayMs}
+                oncomplete={() => setIndex(idx + 1)}
+              />
+            ))}
       </div>
     </div>
+  );
+}
+
+interface TypewriterTextProps {
+  delayMs?: number;
+  intervalMs?: number;
+  text: string;
+  oncomplete?: () => void;
+}
+
+export function TypewriterText({ delayMs, intervalMs, text, oncomplete }: TypewriterTextProps) {
+  const timer = ref<NodeJS.Timeout>();
+  const [index, setIndex] = scopedState(0);
+  const [caret, setCaret] = scopedState(true);
+
+  onmount(() => {
+    setTimeout(() => {
+      timer.value = setInterval(() => {
+        setIndex((idx) => {
+          if ((!text || idx + 1 === text.length) && timer.value) {
+            clearInterval(timer.value);
+
+            setTimeout(() => {
+              oncomplete?.();
+              setCaret(false);
+            }, delayMs ?? 1000);
+          }
+
+          return idx + 1;
+        });
+      }, intervalMs ?? 20);
+    }, delayMs ?? 1000);
+  });
+
+  return (
+    <p class="relative tracking-widest font-terminal-16 uppercase text-sm">
+      <span class="prompt align-text-top text-xs data-[caret=false]:opacity-40" data-caret={caret}>
+        &gt;
+      </span>{" "}
+      {text.slice(0, index)}
+      {caret && <span class="caret inline-block size-3 align-text-top bg-white animate-blink" />}
+    </p>
   );
 }

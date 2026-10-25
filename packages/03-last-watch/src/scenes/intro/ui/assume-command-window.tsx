@@ -2,11 +2,11 @@ import { scheduleTask } from "gamekit-engine/core/scene";
 import { scopedState } from "gamekit-engine/core/ui";
 import { SVG } from "gamekit-engine/prefabs/ui";
 
-interface AssumeCommandProps {
+interface AssumeCommandWindowProps {
   oncomplete: () => void;
 }
 
-export function AssumeCommand({ oncomplete }: AssumeCommandProps) {
+export function AssumeCommandWindow({ oncomplete }: AssumeCommandWindowProps) {
   const [confirmed, setConfirmed] = scopedState(false);
 
   const handleConfirm = () => {

@@ -1,26 +1,24 @@
 import { loadScene } from "gamekit-engine/core/app";
 import { getAssetUrl } from "gamekit-engine/core/assets";
 import { createScene } from "gamekit-engine/core/scene";
-import { createUI, useState } from "gamekit-engine/core/ui";
+import { createUI, scopedState } from "gamekit-engine/core/ui";
 import { cn } from "gamekit-engine/utils/helpers";
 import { introScene } from "@/scenes/intro/intro-scene.tsx";
 
-export function createMainMenuScene() {
-  return createScene({
-    id: "main-menu",
-    assets: [{ src: "main-menu-backdrop.png", type: "image" }],
-    entities: {},
-    systems: [],
-    ui: createUI({
-      get() {
-        return <MainMenu />;
-      },
-    }),
-  });
-}
+export const mainMenuScene = createScene({
+  id: "main-menu",
+  assets: [{ src: "main-menu-backdrop.png", type: "image" }],
+  entities: {},
+  systems: [],
+  ui: createUI({
+    get() {
+      return <MainMenu />;
+    },
+  }),
+});
 
 function MainMenu() {
-  const [action, setAction] = useState<string>("");
+  const [action, setAction] = scopedState("");
 
   function handleAction(userAction: string) {
     setAction(userAction);
