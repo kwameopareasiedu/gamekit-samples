@@ -7,18 +7,14 @@ import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
 
 export enum ShipEvent {
-  GAME_OVER = "game-over",
   SYSTEMS_UPDATED = "systems-updated",
   SET_THRUSTERS_POWER_DEMAND = "set-thrusters-power-demand",
   SET_RADIATOR_POWER_DEMAND = "set-radiator-power-demand",
   TOGGLE_SHIELD_CHARGE = "toggle-shield-charge",
   TOGGLE_LIFE_SUPPORT = "toggle-life-support",
   CHANGE_POWER_ORDER = "change-power-order",
-}
-
-export enum GameOverReason {
-  SHIP_DESTROYED = "ship-destroyed",
-  CREW_SUFFOCATED = "crew-suffocated",
+  OXYGEN_DEPLETED = "oxygen-depleted",
+  HULL_DESTROYED = "hull-destroyed",
 }
 
 export enum ShipSystem {
@@ -42,7 +38,7 @@ export const shipSystems = createComponentFactory(
     reactor: {
       /* Reactor integrity */
       integrity: 1,
-      /** Rate of integrity loss when heat > maxHeat */
+      /* Rate of integrity loss when heat > maxHeat */
       integrityLossRate: 0.025,
       /* Max rated power output */
       maxPower: 10000,
@@ -99,7 +95,7 @@ export const shipSystems = createComponentFactory(
       /* Indicates whether shields are charging (set by player) */
       charging: false,
       /* Shield strength (Discharges over time when not charging) */
-      strength: 0,
+      currentStrength: 0,
       /* Max shield strength */
       maxStrength: 5000,
       /* Max charging rate if current power == required power */
@@ -140,8 +136,8 @@ export const ship = createEntity("ship", [
   shipSystems(),
 ]);
 
-export const shipUpdater = createSystem({
-  id: "ship-updater",
+export const shipManager = createSystem({
+  id: "ship-manager",
   componentFactories: [shipSystems],
   start({ entities }) {
     for (const ship of entities) {
@@ -208,13 +204,13 @@ export const shipUpdater = createSystem({
             shield.currentPower = lerp(shield.currentPower, currentPower, dt);
             shield.chargeRate = (shield.currentPower / shield.maxPower) * shield.maxChargeRate;
             systemOperatingPower = shield.currentPower;
-          } else if (shield.strength > 0) {
+          } else if (shield.currentStrength > 0) {
             shield.currentPower = lerp(shield.currentPower, 0, dt);
             shield.chargeRate = 0;
           }
 
           const netChargingRate = shield.chargeRate - shield.dischargeRate;
-          shield.strength = clamp(shield.strength + netChargingRate * dt, 0, shield.maxStrength);
+          shield.currentStrength = clamp(shield.currentStrength + netChargingRate * dt, 0, shield.maxStrength);
         } else if (sys === ShipSystem.LIFE_SUPPORT) {
           if (lifeSupport.enabled && availablePower > 0.1) {
             const currentPower = Math.min(lifeSupport.maxPower, availablePower);
@@ -241,12 +237,14 @@ export const shipUpdater = createSystem({
       }
 
       if (lifeSupport.currentO2Level <= 0) {
-        emitEvent(ShipEvent.GAME_OVER, GameOverReason.CREW_SUFFOCATED);
+        emitEvent(ShipEvent.OXYGEN_DEPLETED);
         removeEntity(ship);
       } else if (hull.integrity <= 0) {
-        emitEvent(ShipEvent.GAME_OVER, GameOverReason.SHIP_DESTROYED);
+        emitEvent(ShipEvent.HULL_DESTROYED);
         removeEntity(ship);
-      } else emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
+      } else {
+        emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
+      }
     }
   },
   react: {

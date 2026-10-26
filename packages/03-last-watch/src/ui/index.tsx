@@ -53,7 +53,7 @@ export const userInterface = createUI({
           maxPower: 0,
           currentPower: 0,
           charging: false,
-          strength: 0,
+          currentStrength: 0,
           maxStrength: 0,
           maxChargeRate: 0,
           chargeRate: 0,
