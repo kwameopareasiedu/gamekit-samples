@@ -86,7 +86,7 @@ export const userInterface = createUI({
                 return <RadiatorPanel key={sys} />;
               case ShipSystem.SHIELD:
                 return <ShieldPanel key={sys} />;
-              case ShipSystem.BIOSTASIS:
+              case ShipSystem.OXYGEN:
                 return <LifeSupportPanel key={sys} />;
               default:
                 return null;

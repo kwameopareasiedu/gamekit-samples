@@ -66,5 +66,5 @@ export function LifeSupportPanel() {
 }
 
 function toggleLifeSupport() {
-  emitEvent(ShipEvent.TOGGLE_BIOSTASIS_PRODUCTION);
+  emitEvent(ShipEvent.TOGGLE_OXYGEN_PRODUCTION);
 }

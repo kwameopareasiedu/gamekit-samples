@@ -16,29 +16,37 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
   const radiatorFault = ship.radiator.fault;
   const shieldLowPower = ship.shield.charging && ship.shield.currentPower < 0.05 * ship.shield.maxPower;
   const shieldLowStrength = ship.shield.currentStrength / ship.shield.maxStrength < 0.35;
-  const biostasisLowPower = ship.biostasis.enabled && ship.biostasis.currentPower < 0.4 * ship.biostasis.maxPower;
-  const biostasisLowOxygen = ship.biostasis.currentO2Level / ship.biostasis.maxO2Level < 0.25;
+  const oxygenLowPower = ship.oxygen.enabled && ship.oxygen.currentPower < 0.4 * ship.oxygen.maxPower;
+  const oxygenLowOxygen = ship.oxygen.currentLevel / ship.oxygen.maxLevel < 0.25;
   const thrustersLowPower = ship.thrusters.currentPower < 0.75 * ship.thrusters.powerDemand;
 
   return (
     <div
       class={cn(
-        "inline-block p-2 bg-linear-to-br from-[#66869D] to-[#66869D] rounded overflow-hidden",
-        "border border-t-[#BAD4E6] border-l-[#BAD4E6] border-r-[#35494B] border-b-[#35494B]",
+        "inline-block p-2 bg-linear-to-br from-[#587184] to-[#2d3b45] rounded overflow-hidden",
+        "border border-t-[#8193a0] border-l-[#8193a0] border-r-[#35494B] border-b-[#35494B]",
         clazz,
       )}>
       <div class="p-2 border border-[#3C5366] rounded overflow-hidden flex items-stretch gap-2">
         <Panel>
-          <div class="p-2 bg-gray-950 rounded-md overflow-hidden space-y-1">
+          <div class="p-2 bg-gray-950 rounded-md overflow-hidden space-y-1 **:text-shadow-[0_0_50px_currentColor] **:drop-shadow-[0_0_10px_currentColor]">
             <div class="flex items-center gap-2 font-mono">
               <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">REACTOR</p>
               <SVG path="nuclear.svg" class="size-3 text-lime-400" />
-              <Meter
-                class="**:bg-lime-400"
-                target={ship.reactor.powerDemand}
-                current={ship.reactor.outputPower}
-                max={ship.reactor.maxPower}
-              />
+              <div class="">
+                <Meter
+                  class="**:bg-lime-400"
+                  target={ship.reactor.powerDemand}
+                  current={ship.reactor.outputPower}
+                  max={ship.reactor.maxPower}
+                />
+                <Meter
+                  class="**:bg-red-400 h-0.25!"
+                  target={ship.reactor.heatTolerance}
+                  current={ship.reactor.heat}
+                  max={ship.reactor.maxHeat}
+                />
+              </div>
               <Warning icon="overheat.svg" class="text-yellow-500" enabled={reactorOverheat} />
               <Warning icon="hazard.svg" class="text-red-500" enabled={reactorDamage} />
             </div>
@@ -59,27 +67,17 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
             <div class="group flex items-center gap-2 font-mono" data-enabled={ship.shield.charging}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-cyan-400">SHIELD</p>
               <SVG path="shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-cyan-400" />
-              <Meter
-                class="**:bg-cyan-400"
-                target={ship.shield.charging ? ship.shield.maxPower : 0}
-                current={ship.shield.currentStrength}
-                max={ship.shield.maxStrength}
-              />
+              <Meter class="**:bg-cyan-400" current={ship.shield.currentStrength} max={ship.shield.maxStrength} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
               <Warning icon="shield.svg" class="text-red-500" enabled={shieldLowStrength} />
             </div>
 
-            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.biostasis.enabled}>
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-yellow-400">BIOSTASIS</p>
+            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.oxygen.enabled}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-yellow-400">OXYGEN</p>
               <SVG path="oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-yellow-400" />
-              <Meter
-                class="**:bg-yellow-400"
-                target={ship.biostasis.enabled ? ship.biostasis.maxPower : 0}
-                current={ship.biostasis.currentO2Level}
-                max={ship.biostasis.maxO2Level}
-              />
-              <Warning icon="voltage.svg" class="text-yellow-500" enabled={biostasisLowPower} />
-              <Warning icon="oxygen.svg" class="text-red-500" enabled={biostasisLowOxygen} />
+              <Meter class="**:bg-yellow-400" current={ship.oxygen.currentLevel} max={ship.oxygen.maxLevel} />
+              <Warning icon="voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
+              <Warning icon="oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
             </div>
 
             <div class="group flex items-center gap-2 font-mono" data-enabled={ship.thrusters.powerDemand > 0}>
@@ -122,9 +120,9 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
           <Switch label="SHIELD" on={ship.shield.charging} onChange={() => emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE)} />
 
           <Switch
-            label="BIOSTASIS"
-            on={ship.biostasis.enabled}
-            onChange={() => emitEvent(ShipEvent.TOGGLE_BIOSTASIS_PRODUCTION)}
+            label="OXYGEN"
+            on={ship.oxygen.enabled}
+            onChange={() => emitEvent(ShipEvent.TOGGLE_OXYGEN_PRODUCTION)}
           />
         </Panel>
       </div>
@@ -139,7 +137,7 @@ interface PanelProps {
 
 function Panel({ class: clazz, children }: PanelProps) {
   return (
-    <div class={cn("relative p-2 bg-[#98B9CC] rounded overflow-hidden", clazz)}>
+    <div class={cn("relative p-2 bg-[#6c8695] rounded overflow-hidden", clazz)}>
       <span class="absolute size-1 top-1 left-1 rounded-full bg-gray-700" />
       <span class="absolute size-1 top-1 right-1 rounded-full bg-gray-700" />
       <span class="absolute size-1 bottom-1 left-1 rounded-full bg-gray-700" />
@@ -152,12 +150,12 @@ function Panel({ class: clazz, children }: PanelProps) {
 
 interface MeterProps {
   class?: string;
-  target: number;
+  target?: number;
   current: number;
   max: number;
 }
 
-function Meter({ class: clazz, target, current, max }: MeterProps) {
+function Meter({ class: clazz, target = 0, current, max }: MeterProps) {
   const currentPercent = (100 * current) / max;
   const targetPercent = (100 * target) / max;
 
@@ -165,7 +163,7 @@ function Meter({ class: clazz, target, current, max }: MeterProps) {
     <div class={cn("relative w-32 h-1.5 overflow-hidden **:block", clazz)}>
       <span class="size-full opacity-15" />
       <span class="absolute top-0 left-0 bottom-0" style={{ width: `${currentPercent}%` }} />
-      <span class="absolute top-0 bottom-0 w-0.5 h-full z-1 -translate-x-1/2" style={{ left: `${targetPercent}%` }} />
+      <span class="absolute top-0 bottom-0 w-px h-full z-1 -translate-x-1/2" style={{ left: `${targetPercent}%` }} />
     </div>
   );
 }

@@ -7,21 +7,21 @@ import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
 
 export enum ShipEvent {
-  SYSTEMS_UPDATED = "systems-updated",
-  SET_THRUSTERS_POWER_DEMAND = "set-thrusters-power-demand",
-  SET_RADIATOR_POWER_DEMAND = "set-radiator-power-demand",
-  TOGGLE_SHIELD_CHARGE = "toggle-shield-charge",
-  TOGGLE_BIOSTASIS_PRODUCTION = "toggle-biostasis-production",
-  CHANGE_POWER_ORDER = "change-power-order",
-  OXYGEN_DEPLETED = "oxygen-depleted",
-  HULL_DESTROYED = "hull-destroyed",
+  SYSTEMS_UPDATED = "SYSTEMS_UPDATED",
+  SET_THRUSTERS_POWER_DEMAND = "SET_THRUSTERS_POWER_DEMAND",
+  SET_RADIATOR_POWER_DEMAND = "SET_RADIATOR_POWER_DEMAND",
+  TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
+  TOGGLE_OXYGEN_PRODUCTION = "TOGGLE_OXYGEN_PRODUCTION",
+  CHANGE_POWER_ORDER = "CHANGE_POWER_ORDER",
+  OXYGEN_DEPLETED = "OXYGEN_DEPLETED",
+  HULL_DESTROYED = "HULL_DESTROYED",
 }
 
 export enum ShipSystem {
-  THRUSTERS = "thrusters",
-  RADIATOR = "radiator",
-  SHIELD = "shield",
-  BIOSTASIS = "biostasis",
+  THRUSTERS = "THRUSTERS",
+  RADIATOR = "RADIATOR",
+  SHIELD = "SHIELD",
+  OXYGEN = "OXYGEN",
 }
 
 export const shipSystems = createComponentFactory(
@@ -105,27 +105,27 @@ export const shipSystems = createComponentFactory(
       /* Rate of charge loss when disabled */
       dischargeRate: 9,
     },
-    biostasis: {
-      /* Indicates if biostasis is replenishing oxygen (set by player) */
+    oxygen: {
+      /* Indicates if oxygen production is enabled (set by player) */
       enabled: false,
       /* Max power draw from reactor */
       maxPower: 2500,
       /* Current power supplied by reactor */
       currentPower: 0,
       /* Max rate of oxygen production if current power is same as required power */
-      maxO2ProductionRate: 200,
+      maxProductionRate: 200,
       /* Current rate of oxygen production (currentPower / requiredPower * maxO2ProductionRate) */
-      o2ProductionRate: 0,
+      currentProductionRate: 0,
       /* Max oxygen levels */
-      maxO2Level: 4000,
+      maxLevel: 4000,
       /* Current oxygen levels */
-      currentO2Level: 4000,
+      currentLevel: 4000,
       /* Minimum oxygen consumption rate (Normal if no hull breach) */
-      minO2ConsumptionRate: 9,
+      minConsumptionRate: 9,
       /* Oxygen discharge rate (minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minO2ConsumptionRate)) */
-      o2ConsumptionRate: 0,
+      currentConsumptionRate: 0,
     },
-    powerOrder: [ShipSystem.THRUSTERS, ShipSystem.RADIATOR, ShipSystem.SHIELD, ShipSystem.BIOSTASIS],
+    powerOrder: [ShipSystem.THRUSTERS, ShipSystem.RADIATOR, ShipSystem.SHIELD, ShipSystem.OXYGEN],
   }),
   { requires: [transform] },
 );
@@ -150,12 +150,12 @@ export const shipManager = createSystem({
 
     for (const ship of entities) {
       const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      const { metrics, reactor, thrusters, radiator, shield, hull, biostasis, powerOrder } = shipSystemsComp;
+      const { metrics, reactor, thrusters, radiator, shield, hull, oxygen, powerOrder } = shipSystemsComp;
 
       reactor.powerDemand =
         thrusters.powerDemand +
         radiator.powerDemand +
-        (biostasis.enabled ? biostasis.maxPower : 0) +
+        (oxygen.enabled ? oxygen.maxPower : 0) +
         (shield.charging ? shield.maxPower : 0);
       const maxOutputPower = reactor.maxPower * reactor.integrity * reactor.efficiency;
       const outputPower = Math.min(reactor.powerDemand, maxOutputPower);
@@ -211,32 +211,31 @@ export const shipManager = createSystem({
 
           const netChargingRate = shield.chargeRate - shield.dischargeRate;
           shield.currentStrength = clamp(shield.currentStrength + netChargingRate * dt, 0, shield.maxStrength);
-        } else if (sys === ShipSystem.BIOSTASIS) {
-          if (biostasis.enabled && availablePower > 0.1) {
-            const currentPower = Math.min(biostasis.maxPower, availablePower);
-            biostasis.currentPower = lerp(biostasis.currentPower, currentPower, dt);
+        } else if (sys === ShipSystem.OXYGEN) {
+          if (oxygen.enabled && availablePower > 0.1) {
+            const currentPower = Math.min(oxygen.maxPower, availablePower);
+            oxygen.currentPower = lerp(oxygen.currentPower, currentPower, dt);
 
-            const o2ProductionRate =
-              (biostasis.currentPower / biostasis.maxPower) * biostasis.maxO2ProductionRate;
-            biostasis.o2ProductionRate = lerp(biostasis.o2ProductionRate, o2ProductionRate, dt);
+            const productionRate = (oxygen.currentPower / oxygen.maxPower) * oxygen.maxProductionRate;
+            oxygen.currentProductionRate = lerp(oxygen.currentProductionRate, productionRate, dt);
 
-            systemOperatingPower = biostasis.currentPower;
-          } else if (biostasis.o2ProductionRate > 0) {
-            biostasis.o2ProductionRate = lerp(biostasis.o2ProductionRate, 0, dt);
-            biostasis.currentPower = lerp(biostasis.currentPower, 0, dt);
+            systemOperatingPower = oxygen.currentPower;
+          } else if (oxygen.currentProductionRate > 0) {
+            oxygen.currentPower = lerp(oxygen.currentPower, 0, dt);
+            oxygen.currentProductionRate = lerp(oxygen.currentProductionRate, 0, dt);
           }
 
-          biostasis.o2ConsumptionRate =
-            biostasis.minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * biostasis.minO2ConsumptionRate);
+          oxygen.currentConsumptionRate =
+            oxygen.minConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * oxygen.minConsumptionRate);
 
-          const netProductionRate = (biostasis.o2ProductionRate - biostasis.o2ConsumptionRate) * dt;
-          biostasis.currentO2Level = clamp(biostasis.currentO2Level + netProductionRate, 0, biostasis.maxO2Level);
+          const netProductionRate = (oxygen.currentProductionRate - oxygen.currentConsumptionRate) * dt;
+          oxygen.currentLevel = clamp(oxygen.currentLevel + netProductionRate, 0, oxygen.maxLevel);
         }
 
         availablePower -= systemOperatingPower;
       }
 
-      if (biostasis.currentO2Level <= 0) {
+      if (oxygen.currentLevel <= 0) {
         emitEvent(ShipEvent.OXYGEN_DEPLETED);
         removeEntity(ship);
       } else if (hull.integrity <= 0) {
@@ -266,10 +265,10 @@ export const shipManager = createSystem({
         shield.charging = !shield.charging;
       }
     },
-    [ShipEvent.TOGGLE_BIOSTASIS_PRODUCTION]: ({ entities }) => {
+    [ShipEvent.TOGGLE_OXYGEN_PRODUCTION]: ({ entities }) => {
       for (const ship of entities) {
-        const { biostasis } = getEntityComponent(ship, shipSystems)!;
-        biostasis.enabled = !biostasis.enabled;
+        const { oxygen } = getEntityComponent(ship, shipSystems)!;
+        oxygen.enabled = !oxygen.enabled;
       }
     },
     [ShipEvent.CHANGE_POWER_ORDER]: ({ entities, data }) => {

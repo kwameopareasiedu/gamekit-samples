@@ -4,7 +4,7 @@ import { shipSystems } from "@/scenes/gameplay/systems/ship-manager.ts";
 export const uiState = sharedState<{
   ship: Pick<
     ReturnType<typeof shipSystems>,
-    "metrics" | "hull" | "reactor" | "thrusters" | "radiator" | "shield" | "biostasis" | "powerOrder"
+    "metrics" | "hull" | "reactor" | "thrusters" | "radiator" | "shield" | "oxygen" | "powerOrder"
   >;
 }>("gameplay", () => ({
   ship: {
@@ -54,16 +54,16 @@ export const uiState = sharedState<{
       chargeRate: 0,
       dischargeRate: 0,
     },
-    biostasis: {
+    oxygen: {
       maxPower: 0,
       currentPower: 0,
       enabled: false,
-      maxO2ProductionRate: 0,
-      o2ProductionRate: 0,
-      maxO2Level: 0,
-      currentO2Level: 0,
-      minO2ConsumptionRate: 0,
-      o2ConsumptionRate: 0,
+      maxProductionRate: 0,
+      currentProductionRate: 0,
+      maxLevel: 0,
+      currentLevel: 0,
+      minConsumptionRate: 0,
+      currentConsumptionRate: 0,
     },
     powerOrder: [],
   },
