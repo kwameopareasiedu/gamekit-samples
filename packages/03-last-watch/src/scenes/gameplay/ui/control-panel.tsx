@@ -16,9 +16,8 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
   const radiatorFault = ship.radiator.fault;
   const shieldLowPower = ship.shield.charging && ship.shield.currentPower < 0.05 * ship.shield.maxPower;
   const shieldLowStrength = ship.shield.currentStrength / ship.shield.maxStrength < 0.35;
-  const lifeSupportLowPower =
-    ship.lifeSupport.enabled && ship.lifeSupport.currentPower < 0.4 * ship.lifeSupport.maxPower;
-  const lifeSupportLowOxygen = ship.lifeSupport.currentO2Level / ship.lifeSupport.maxO2Level < 0.25;
+  const biostasisLowPower = ship.biostasis.enabled && ship.biostasis.currentPower < 0.4 * ship.biostasis.maxPower;
+  const biostasisLowOxygen = ship.biostasis.currentO2Level / ship.biostasis.maxO2Level < 0.25;
   const thrustersLowPower = ship.thrusters.currentPower < 0.75 * ship.thrusters.powerDemand;
 
   return (
@@ -44,9 +43,9 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
               <Warning icon="hazard.svg" class="text-red-500" enabled={reactorDamage} />
             </div>
 
-            <div class="flex items-center gap-2 font-mono">
+            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.radiator.powerDemand > 0}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-blue-400">RADIATOR</p>
-              <SVG path="fan.svg" class="size-3 text-blue-400" />
+              <SVG path="fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-blue-400" />
               <Meter
                 class="**:bg-blue-400"
                 target={ship.radiator.powerDemand}
@@ -57,9 +56,9 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
               <Warning icon="danger.svg" class="text-red-500" enabled={radiatorFault} />
             </div>
 
-            <div class="flex items-center gap-2 font-mono">
+            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.shield.charging}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-cyan-400">SHIELD</p>
-              <SVG path="shield.svg" class="size-3 text-cyan-400" />
+              <SVG path="shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-cyan-400" />
               <Meter
                 class="**:bg-cyan-400"
                 target={ship.shield.charging ? ship.shield.maxPower : 0}
@@ -70,22 +69,22 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
               <Warning icon="shield.svg" class="text-red-500" enabled={shieldLowStrength} />
             </div>
 
-            <div class="flex items-center gap-2 font-mono">
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-yellow-400">LIFE SUPPORT</p>
-              <SVG path="oxygen.svg" class="size-3 text-yellow-400" />
+            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.biostasis.enabled}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-yellow-400">BIOSTASIS</p>
+              <SVG path="oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-yellow-400" />
               <Meter
                 class="**:bg-yellow-400"
-                target={ship.lifeSupport.enabled ? ship.lifeSupport.maxPower : 0}
-                current={ship.lifeSupport.currentO2Level}
-                max={ship.lifeSupport.maxO2Level}
+                target={ship.biostasis.enabled ? ship.biostasis.maxPower : 0}
+                current={ship.biostasis.currentO2Level}
+                max={ship.biostasis.maxO2Level}
               />
-              <Warning icon="voltage.svg" class="text-yellow-500" enabled={lifeSupportLowPower} />
-              <Warning icon="oxygen.svg" class="text-red-500" enabled={lifeSupportLowOxygen} />
+              <Warning icon="voltage.svg" class="text-yellow-500" enabled={biostasisLowPower} />
+              <Warning icon="oxygen.svg" class="text-red-500" enabled={biostasisLowOxygen} />
             </div>
 
-            <div class="flex items-center gap-2 font-mono">
+            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.thrusters.powerDemand > 0}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-pink-400">THRUSTERS</p>
-              <SVG path="rocket.svg" class="size-3 text-pink-400" />
+              <SVG path="rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-pink-400" />
               <Meter
                 class="**:bg-pink-400"
                 target={ship.thrusters.powerDemand}
@@ -118,6 +117,14 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
             onChange={(val) => {
               emitEvent(ShipEvent.SET_THRUSTERS_POWER_DEMAND, val);
             }}
+          />
+
+          <Switch label="SHIELD" on={ship.shield.charging} onChange={() => emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE)} />
+
+          <Switch
+            label="BIOSTASIS"
+            on={ship.biostasis.enabled}
+            onChange={() => emitEvent(ShipEvent.TOGGLE_BIOSTASIS_PRODUCTION)}
           />
         </Panel>
       </div>
@@ -188,11 +195,11 @@ interface SliderProps {
 }
 
 function Slider({ label, min, max, step, value, onChange }: SliderProps) {
-  // const [val, setVal] = scopedState(value);
-
   return (
     <div class="flex items-center">
-      <p class="relative text-[10px] text-center [writing-mode:sideways-lr]">—&nbsp;&nbsp;{label}&nbsp;&nbsp;—</p>
+      <p class="relative text-[10px] text-center [writing-mode:sideways-lr] pointer-events-none">
+        —&nbsp;&nbsp;{label}&nbsp;&nbsp;—
+      </p>
 
       <div class="relative h-20">
         <input
@@ -216,6 +223,51 @@ function Slider({ label, min, max, step, value, onChange }: SliderProps) {
           <span class="h-px bg-[#3A5268]" style={{ width: `${(10 * idx) / 12}px` }} />
         ))}
       </div>
+    </div>
+  );
+}
+
+interface SwitchProps {
+  on: boolean;
+  label: string;
+  onChange: (val: boolean) => void;
+}
+
+function Switch({ on, label, onChange }: SwitchProps) {
+  return (
+    <div class="flex items-center gap-1">
+      <p class="relative text-[10px] text-center [writing-mode:sideways-lr] pointer-events-none">
+        —&nbsp;&nbsp;{label}&nbsp;&nbsp;—
+      </p>
+
+      <label class="perspective-dramatic bg-black border-4 border-black rounded hover:cursor-pointer">
+        <input type="checkbox" checked={on} onchange={(e) => onChange((e.target as HTMLInputElement).checked)} hidden />
+
+        <div
+          class={cn(
+            "flex flex-col items-center justify-center gap-2 py-1.5 overflow-hidden bg-linear-to-b px-1",
+            on ? "from-gray-600 to-gray-800 -rotate-x-20" : "from-gray-800 to-gray-600 rotate-x-20",
+          )}
+          data-on={on}>
+          <p
+            class={cn(
+              "text-center text-[10px] font-bold font-mono leading-none",
+              !on ? "text-rose-500" : "text-gray-500",
+            )}>
+            OF
+          </p>
+
+          <p
+            class={cn(
+              "text-center text-[10px] font-bold font-mono leading-none",
+              on
+                ? "text-shadow-[0_0_5px_#fff,0_0_10px_#00ffff,0_0_20px_#00ffff,0_0_40px_#00ffff] text-lime-400"
+                : "text-gray-500",
+            )}>
+            ON
+          </p>
+        </div>
+      </label>
     </div>
   );
 }

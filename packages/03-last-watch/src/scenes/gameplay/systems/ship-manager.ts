@@ -11,7 +11,7 @@ export enum ShipEvent {
   SET_THRUSTERS_POWER_DEMAND = "set-thrusters-power-demand",
   SET_RADIATOR_POWER_DEMAND = "set-radiator-power-demand",
   TOGGLE_SHIELD_CHARGE = "toggle-shield-charge",
-  TOGGLE_LIFE_SUPPORT = "toggle-life-support",
+  TOGGLE_BIOSTASIS_PRODUCTION = "toggle-biostasis-production",
   CHANGE_POWER_ORDER = "change-power-order",
   OXYGEN_DEPLETED = "oxygen-depleted",
   HULL_DESTROYED = "hull-destroyed",
@@ -21,7 +21,7 @@ export enum ShipSystem {
   THRUSTERS = "thrusters",
   RADIATOR = "radiator",
   SHIELD = "shield",
-  LIFE_SUPPORT = "life-support",
+  BIOSTASIS = "biostasis",
 }
 
 export const shipSystems = createComponentFactory(
@@ -105,8 +105,8 @@ export const shipSystems = createComponentFactory(
       /* Rate of charge loss when disabled */
       dischargeRate: 9,
     },
-    lifeSupport: {
-      /* Indicates if life support is online (set by player) */
+    biostasis: {
+      /* Indicates if biostasis is replenishing oxygen (set by player) */
       enabled: false,
       /* Max power draw from reactor */
       maxPower: 2500,
@@ -125,7 +125,7 @@ export const shipSystems = createComponentFactory(
       /* Oxygen discharge rate (minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minO2ConsumptionRate)) */
       o2ConsumptionRate: 0,
     },
-    powerOrder: [ShipSystem.THRUSTERS, ShipSystem.RADIATOR, ShipSystem.SHIELD, ShipSystem.LIFE_SUPPORT],
+    powerOrder: [ShipSystem.THRUSTERS, ShipSystem.RADIATOR, ShipSystem.SHIELD, ShipSystem.BIOSTASIS],
   }),
   { requires: [transform] },
 );
@@ -150,12 +150,12 @@ export const shipManager = createSystem({
 
     for (const ship of entities) {
       const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      const { metrics, reactor, thrusters, radiator, shield, hull, lifeSupport, powerOrder } = shipSystemsComp;
+      const { metrics, reactor, thrusters, radiator, shield, hull, biostasis, powerOrder } = shipSystemsComp;
 
       reactor.powerDemand =
         thrusters.powerDemand +
         radiator.powerDemand +
-        (lifeSupport.enabled ? lifeSupport.maxPower : 0) +
+        (biostasis.enabled ? biostasis.maxPower : 0) +
         (shield.charging ? shield.maxPower : 0);
       const maxOutputPower = reactor.maxPower * reactor.integrity * reactor.efficiency;
       const outputPower = Math.min(reactor.powerDemand, maxOutputPower);
@@ -211,32 +211,32 @@ export const shipManager = createSystem({
 
           const netChargingRate = shield.chargeRate - shield.dischargeRate;
           shield.currentStrength = clamp(shield.currentStrength + netChargingRate * dt, 0, shield.maxStrength);
-        } else if (sys === ShipSystem.LIFE_SUPPORT) {
-          if (lifeSupport.enabled && availablePower > 0.1) {
-            const currentPower = Math.min(lifeSupport.maxPower, availablePower);
-            lifeSupport.currentPower = lerp(lifeSupport.currentPower, currentPower, dt);
+        } else if (sys === ShipSystem.BIOSTASIS) {
+          if (biostasis.enabled && availablePower > 0.1) {
+            const currentPower = Math.min(biostasis.maxPower, availablePower);
+            biostasis.currentPower = lerp(biostasis.currentPower, currentPower, dt);
 
             const o2ProductionRate =
-              (lifeSupport.currentPower / lifeSupport.maxPower) * lifeSupport.maxO2ProductionRate;
-            lifeSupport.o2ProductionRate = lerp(lifeSupport.o2ProductionRate, o2ProductionRate, dt);
+              (biostasis.currentPower / biostasis.maxPower) * biostasis.maxO2ProductionRate;
+            biostasis.o2ProductionRate = lerp(biostasis.o2ProductionRate, o2ProductionRate, dt);
 
-            systemOperatingPower = lifeSupport.currentPower;
-          } else if (lifeSupport.o2ProductionRate > 0) {
-            lifeSupport.o2ProductionRate = lerp(lifeSupport.o2ProductionRate, 0, dt);
-            lifeSupport.currentPower = lerp(lifeSupport.currentPower, 0, dt);
+            systemOperatingPower = biostasis.currentPower;
+          } else if (biostasis.o2ProductionRate > 0) {
+            biostasis.o2ProductionRate = lerp(biostasis.o2ProductionRate, 0, dt);
+            biostasis.currentPower = lerp(biostasis.currentPower, 0, dt);
           }
 
-          lifeSupport.o2ConsumptionRate =
-            lifeSupport.minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * lifeSupport.minO2ConsumptionRate);
+          biostasis.o2ConsumptionRate =
+            biostasis.minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * biostasis.minO2ConsumptionRate);
 
-          const netProductionRate = (lifeSupport.o2ProductionRate - lifeSupport.o2ConsumptionRate) * dt;
-          lifeSupport.currentO2Level = clamp(lifeSupport.currentO2Level + netProductionRate, 0, lifeSupport.maxO2Level);
+          const netProductionRate = (biostasis.o2ProductionRate - biostasis.o2ConsumptionRate) * dt;
+          biostasis.currentO2Level = clamp(biostasis.currentO2Level + netProductionRate, 0, biostasis.maxO2Level);
         }
 
         availablePower -= systemOperatingPower;
       }
 
-      if (lifeSupport.currentO2Level <= 0) {
+      if (biostasis.currentO2Level <= 0) {
         emitEvent(ShipEvent.OXYGEN_DEPLETED);
         removeEntity(ship);
       } else if (hull.integrity <= 0) {
@@ -266,10 +266,10 @@ export const shipManager = createSystem({
         shield.charging = !shield.charging;
       }
     },
-    [ShipEvent.TOGGLE_LIFE_SUPPORT]: ({ entities }) => {
+    [ShipEvent.TOGGLE_BIOSTASIS_PRODUCTION]: ({ entities }) => {
       for (const ship of entities) {
-        const { lifeSupport } = getEntityComponent(ship, shipSystems)!;
-        lifeSupport.enabled = !lifeSupport.enabled;
+        const { biostasis } = getEntityComponent(ship, shipSystems)!;
+        biostasis.enabled = !biostasis.enabled;
       }
     },
     [ShipEvent.CHANGE_POWER_ORDER]: ({ entities, data }) => {

@@ -59,7 +59,7 @@ export const userInterface = createUI({
           chargeRate: 0,
           dischargeRate: 0,
         },
-        lifeSupport: {
+        biostasis: {
           maxPower: 0,
           currentPower: 0,
           enabled: false,
@@ -86,7 +86,7 @@ export const userInterface = createUI({
                 return <RadiatorPanel key={sys} />;
               case ShipSystem.SHIELD:
                 return <ShieldPanel key={sys} />;
-              case ShipSystem.LIFE_SUPPORT:
+              case ShipSystem.BIOSTASIS:
                 return <LifeSupportPanel key={sys} />;
               default:
                 return null;
