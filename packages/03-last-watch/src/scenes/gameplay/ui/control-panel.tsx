@@ -10,15 +10,16 @@ interface ControlPanelProps {
 
 export function ControlPanel({ class: clazz }: ControlPanelProps) {
   const { ship } = uiState((state) => state);
-  const reactorOverheat = ship.reactor.heat > ship.reactor.heatTolerance;
-  const reactorDamage = ship.reactor.heat > 0.925 * ship.reactor.maxHeat;
-  const radiatorLowPower = ship.radiator.currentPower < 0.75 * ship.radiator.powerDemand;
-  const radiatorFault = ship.radiator.fault;
-  const shieldLowPower = ship.shield.charging && ship.shield.currentPower < 0.05 * ship.shield.maxPower;
-  const shieldLowStrength = ship.shield.currentStrength / ship.shield.maxStrength < 0.35;
-  const oxygenLowPower = ship.oxygen.enabled && ship.oxygen.currentPower < 0.4 * ship.oxygen.maxPower;
-  const oxygenLowOxygen = ship.oxygen.currentLevel / ship.oxygen.maxLevel < 0.25;
-  const thrustersLowPower = ship.thrusters.currentPower < 0.75 * ship.thrusters.powerDemand;
+  const { reactor, radiator, shield, oxygen, thrusters, powerOrder } = ship;
+  const reactorOverheat = reactor.heat > reactor.heatTolerance;
+  const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
+  const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
+  const radiatorFault = radiator.fault;
+  const shieldLowPower = shield.charging && shield.currentPower < 0.05 * shield.maxPower;
+  const shieldLowStrength = shield.currentStrength / shield.maxStrength < 0.35;
+  const oxygenLowPower = oxygen.enabled && oxygen.currentPower < 0.4 * oxygen.maxPower;
+  const oxygenLowOxygen = oxygen.currentLevel / oxygen.maxLevel < 0.25;
+  const thrustersLowPower = thrusters.currentPower < 0.75 * thrusters.powerDemand;
 
   return (
     <div
@@ -34,73 +35,58 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
               <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">REACTOR</p>
               <SVG path="nuclear.svg" class="size-3 text-lime-400" />
               <div class="">
+                <Meter target={reactor.powerDemand} current={reactor.outputPower} max={reactor.maxPower} />
                 <Meter
-                  class="**:bg-lime-400"
-                  target={ship.reactor.powerDemand}
-                  current={ship.reactor.outputPower}
-                  max={ship.reactor.maxPower}
-                />
-                <Meter
-                  class="**:bg-red-400 h-0.25!"
-                  target={ship.reactor.heatTolerance}
-                  current={ship.reactor.heat}
-                  max={ship.reactor.maxHeat}
+                  class="**:bg-red-400 h-0.5!"
+                  target={reactor.heatTolerance}
+                  current={reactor.heat}
+                  max={reactor.maxHeat}
                 />
               </div>
               <Warning icon="overheat.svg" class="text-yellow-500" enabled={reactorOverheat} />
-              <Warning icon="hazard.svg" class="text-red-500" enabled={reactorDamage} />
+              <Warning icon="nuclear.svg" class="text-red-500" enabled={reactorDamage} />
             </div>
 
-            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.radiator.powerDemand > 0}>
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-blue-400">RADIATOR</p>
-              <SVG path="fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-blue-400" />
-              <Meter
-                class="**:bg-blue-400"
-                target={ship.radiator.powerDemand}
-                current={ship.radiator.currentPower}
-                max={ship.radiator.maxPower}
-              />
+            <div class="group flex items-center gap-2 font-mono" data-enabled={radiator.powerDemand > 0}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">RADIATOR</p>
+              <SVG path="fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+              <Meter target={radiator.powerDemand} current={radiator.currentPower} max={radiator.maxPower} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={radiatorLowPower} />
               <Warning icon="danger.svg" class="text-red-500" enabled={radiatorFault} />
             </div>
 
-            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.shield.charging}>
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-cyan-400">SHIELD</p>
-              <SVG path="shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-cyan-400" />
-              <Meter class="**:bg-cyan-400" current={ship.shield.currentStrength} max={ship.shield.maxStrength} />
+            <div class="group flex items-center gap-2 font-mono" data-enabled={shield.charging}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
+              <SVG path="shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+              <Meter current={shield.currentStrength} max={shield.maxStrength} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
               <Warning icon="shield.svg" class="text-red-500" enabled={shieldLowStrength} />
             </div>
 
-            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.oxygen.enabled}>
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-yellow-400">OXYGEN</p>
-              <SVG path="oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-yellow-400" />
-              <Meter class="**:bg-yellow-400" current={ship.oxygen.currentLevel} max={ship.oxygen.maxLevel} />
+            <div class="group flex items-center gap-2 font-mono" data-enabled={oxygen.enabled}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">OXYGEN</p>
+              <SVG path="oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+              <Meter current={oxygen.currentLevel} max={oxygen.maxLevel} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
               <Warning icon="oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
             </div>
 
-            <div class="group flex items-center gap-2 font-mono" data-enabled={ship.thrusters.powerDemand > 0}>
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-pink-400">THRUSTERS</p>
-              <SVG path="rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-pink-400" />
-              <Meter
-                class="**:bg-pink-400"
-                target={ship.thrusters.powerDemand}
-                current={ship.thrusters.currentPower}
-                max={ship.thrusters.maxPower}
-              />
+            <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
+              <SVG path="rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+              <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
             </div>
           </div>
         </Panel>
 
-        <Panel class="flex items-center gap-4">
+        <Panel class="flex items-center gap-2">
           <Slider
             label="RADIATOR"
             min={0}
             step={100}
-            max={ship.radiator.maxPower}
-            value={ship.radiator.powerDemand}
+            max={radiator.maxPower}
+            value={radiator.powerDemand}
             onChange={(val) => {
               emitEvent(ShipEvent.SET_RADIATOR_POWER_DEMAND, val);
             }}
@@ -110,20 +96,16 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
             label="THRUSTERS"
             min={0}
             step={100}
-            max={ship.thrusters.maxPower}
-            value={ship.thrusters.powerDemand}
+            max={thrusters.maxPower}
+            value={thrusters.powerDemand}
             onChange={(val) => {
               emitEvent(ShipEvent.SET_THRUSTERS_POWER_DEMAND, val);
             }}
           />
 
-          <Switch label="SHIELD" on={ship.shield.charging} onChange={() => emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE)} />
+          <Switch label="SHIELD" on={shield.charging} onChange={() => emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE)} />
 
-          <Switch
-            label="OXYGEN"
-            on={ship.oxygen.enabled}
-            onChange={() => emitEvent(ShipEvent.TOGGLE_OXYGEN_PRODUCTION)}
-          />
+          <Switch label="OXYGEN" on={oxygen.enabled} onChange={() => emitEvent(ShipEvent.TOGGLE_OXYGEN_PRODUCTION)} />
         </Panel>
       </div>
     </div>
@@ -160,7 +142,7 @@ function Meter({ class: clazz, target = 0, current, max }: MeterProps) {
   const targetPercent = (100 * target) / max;
 
   return (
-    <div class={cn("relative w-32 h-1.5 overflow-hidden **:block", clazz)}>
+    <div class={cn("relative w-32 h-1.5 overflow-hidden **:block **:bg-lime-400", clazz)}>
       <span class="size-full opacity-15" />
       <span class="absolute top-0 left-0 bottom-0" style={{ width: `${currentPercent}%` }} />
       <span class="absolute top-0 bottom-0 w-px h-full z-1 -translate-x-1/2" style={{ left: `${targetPercent}%` }} />

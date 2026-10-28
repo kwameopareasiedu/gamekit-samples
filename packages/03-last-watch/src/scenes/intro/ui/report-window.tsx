@@ -79,7 +79,7 @@ interface TypewriterTextProps {
 }
 
 export function TypewriterText({ delayMs, intervalMs, text, oncomplete }: TypewriterTextProps) {
-  const timer = ref<NodeJS.Timeout>();
+  const timer = ref();
   const [index, setIndex] = scopedState(0);
   const [caret, setCaret] = scopedState(true);
 

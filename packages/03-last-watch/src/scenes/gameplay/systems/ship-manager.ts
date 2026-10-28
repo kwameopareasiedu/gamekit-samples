@@ -67,7 +67,7 @@ export const shipSystems = createComponentFactory(
       /* Current power supplied by reactor */
       currentPower: 0,
       /* Max velocity (*10^6) when currentPower is at max */
-      maxVelocity: 0.5,
+      maxVelocity: 1.5,
       /* Current velocity (currentPower / maxPower * maxVelocity) */
       velocity: 0,
     },
@@ -235,14 +235,14 @@ export const shipManager = createSystem({
         availablePower -= systemOperatingPower;
       }
 
+      emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
+
       if (oxygen.currentLevel <= 0) {
         emitEvent(ShipEvent.OXYGEN_DEPLETED);
         removeEntity(ship);
       } else if (hull.integrity <= 0) {
         emitEvent(ShipEvent.HULL_DESTROYED);
         removeEntity(ship);
-      } else {
-        emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
       }
     }
   },
