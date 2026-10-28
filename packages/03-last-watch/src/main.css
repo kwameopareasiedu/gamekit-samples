@@ -1,7 +1,5 @@
 @theme {
   --animate-blink: blink 1s step-start infinite;
-  --animate-terminal-enter: terminal-enter 3s ease-in forwards;
-  --animate-terminal-exit: terminal-exit 3s ease-in forwards;
   --font-space-age: space-age, sans-serif;
   --font-terminal-16: terminal-16, serif;
 }
@@ -14,23 +12,23 @@
 
 html {
   font-size: 1em;
-}
 
-input[type="range"][data-control] {
-  @apply appearance-none;
+  input[type="range"][data-control] {
+    @apply appearance-none;
 
-  &::-webkit-slider-thumb {
-    @apply relative appearance-none w-4 h-6 border border-gray-700 bg-[#98B9CC] rounded-xs -ml-1.5;
+    &::-webkit-slider-thumb {
+      @apply relative appearance-none w-4 h-6 border border-gray-700 bg-[#98B9CC] rounded-xs -ml-1.5;
+    }
+
+    &::-webkit-slider-runnable-track {
+      @apply w-1 rounded inset-shadow-[0_0_5px] my-1.5;
+    }
   }
 
-  &::-webkit-slider-runnable-track {
-    @apply w-1 rounded inset-shadow-[0_0_5px] my-1.5;
-  }
-}
-
-button {
-  &:hover {
-    @apply cursor-pointer;
+  button {
+    &:hover {
+      @apply cursor-pointer;
+    }
   }
 }
 
@@ -91,41 +89,5 @@ button {
   }
   to {
     opacity: 0;
-  }
-}
-
-@keyframes terminal-enter {
-  0%,
-  45% {
-    max-width: 0;
-    max-height: 0;
-  }
-  50%,
-  55% {
-    max-width: 36rem;
-    max-height: 0;
-  }
-  60%,
-  100% {
-    max-width: 36rem;
-    max-height: 24rem;
-  }
-}
-
-@keyframes terminal-exit {
-  0%,
-  45% {
-    max-width: 36rem;
-    max-height: 24rem;
-  }
-  50%,
-  55% {
-    max-width: 36rem;
-    max-height: 0;
-  }
-  60%,
-  100% {
-    max-width: 0;
-    max-height: 0;
   }
 }

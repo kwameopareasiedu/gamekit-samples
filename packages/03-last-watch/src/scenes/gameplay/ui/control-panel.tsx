@@ -1,16 +1,16 @@
 import { cn } from "gamekit-engine/utils/helpers";
-import { uiState } from "@/scenes/gameplay/ui/ui-state.ts";
 import { SVG } from "gamekit-engine/prefabs/ui";
 import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
+import { gameplayUIState } from "@/scenes/gameplay/ui/index.tsx";
 
 interface ControlPanelProps {
   class?: string;
 }
 
 export function ControlPanel({ class: clazz }: ControlPanelProps) {
-  const { ship } = uiState((state) => state);
-  const { reactor, radiator, shield, oxygen, thrusters, powerOrder } = ship;
+  const { ship } = gameplayUIState((state) => state);
+  const { reactor, radiator, shield, oxygen, thrusters } = ship;
   const reactorOverheat = reactor.heat > reactor.heatTolerance;
   const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
   const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
@@ -55,6 +55,13 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
               <Warning icon="danger.svg" class="text-red-500" enabled={radiatorFault} />
             </div>
 
+            <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
+              <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
+              <SVG path="rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+              <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
+              <Warning icon="voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
+            </div>
+
             <div class="group flex items-center gap-2 font-mono" data-enabled={shield.charging}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
               <SVG path="shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
@@ -69,13 +76,6 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
               <Meter current={oxygen.currentLevel} max={oxygen.maxLevel} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
               <Warning icon="oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
-            </div>
-
-            <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
-              <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
-              <SVG path="rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
-              <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
-              <Warning icon="voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
             </div>
           </div>
         </Panel>

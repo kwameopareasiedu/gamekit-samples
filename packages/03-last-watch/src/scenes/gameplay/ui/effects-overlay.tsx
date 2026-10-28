@@ -1,9 +1,9 @@
-import { uiState } from "@/scenes/gameplay/ui/ui-state.ts";
+import { gameplayUIState } from "@/scenes/gameplay/ui/index.tsx";
 
 const lowO2Percent = 0.15;
 
 export function EffectsOverlay() {
-  const ship = uiState((state) => state.ship);
+  const ship = gameplayUIState((state) => state.ship);
   const o2Percent = ship.oxygen.currentLevel / ship.oxygen.maxLevel;
   const effectStrength = Math.max(0, (lowO2Percent - o2Percent) / lowO2Percent);
 

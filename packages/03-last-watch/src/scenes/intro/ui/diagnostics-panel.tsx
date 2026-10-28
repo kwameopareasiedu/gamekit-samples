@@ -1,0 +1,268 @@
+import { createPlayback, disposePlayback, startPlayback } from "gamekit-engine/core/audio";
+import { onmount, onunmount, ref, scopedState } from "gamekit-engine/core/ui";
+import { introUIState, Progression } from "@/scenes/intro/ui/index.tsx";
+import { cn } from "gamekit-engine/utils/helpers";
+import { getAssetUrl } from "gamekit-engine/core/assets";
+import { scheduleTask } from "gamekit-engine/core/scene";
+import { loadScene } from "gamekit-engine/core/app";
+import { gameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
+
+export function DiagnosticsPanel() {
+  const progression = introUIState((state) => state.progression);
+  const [fadeOut, setFadeOut] = scopedState(false);
+
+  const handleAnimationEnd = (ev: AnimationEvent) => {
+    switch (ev.animationName) {
+      case "fade-in":
+        introUIState.update((state) => (state.progression = Progression.OVERVIEW));
+        break;
+      case "fade-out":
+        loadScene(gameplayScene);
+        break;
+    }
+  };
+
+  return (
+    <div
+      class={cn(
+        "fixed -bottom-1 left-1/2 -translate-x-1/2 w-xl",
+        "inline-block p-2 bg-linear-to-br from-[#587184] to-[#2d3b45] rounded overflow-hidden",
+        "border border-t-[#8193a0] border-l-[#8193a0] border-r-[#35494B] border-b-[#35494B]",
+        fadeOut ? "animate-[fade-out_1.5s_linear_forwards]" : "animate-[fade-in_2.5s_linear_forwards]",
+      )}
+      onanimationend={handleAnimationEnd}>
+      <div class="relative p-2 bg-[#6c8695] rounded overflow-hidden">
+        <span class="absolute size-1 top-1 left-1 rounded-full bg-gray-700" />
+        <span class="absolute size-1 top-1 right-1 rounded-full bg-gray-700" />
+        <span class="absolute size-1 bottom-1 left-1 rounded-full bg-gray-700" />
+        <span class="absolute size-1 bottom-1 right-1 rounded-full bg-gray-700" />
+
+        <div class="h-56 bg-gray-950 rounded overflow-hidden **:font-mono **:text-lime-400 **:font-bold **:text-shadow-[0_0_10px_currentColor] **:drop-shadow-[0_0_100px_currentColor]">
+          {progression !== Progression.AI_OFFLINE && (
+            <div class="grid grid-cols-4">
+              {[Progression.OVERVIEW, Progression.CREW, Progression.NAVIGATION, Progression.SYSTEMS].map((name) => (
+                <div
+                  key={name}
+                  class="group py-2 data-[active=true]:bg-lime-400 pointer-events-none select-none"
+                  data-active={progression === name}>
+                  <p class="text-center text-[10px] group-data-[active=true]:text-black! group-data-[active=true]:text-shadow-none!">
+                    {name}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+
+          {progression === Progression.OVERVIEW ? (
+            <Report
+              key="overview"
+              audioSrc="audio/esr-report.mp3"
+              lines={[
+                "PRIMARY COMMAND NETWORK ... DEGRADED",
+                "NAVIGATION ................ OFFLINE",
+                "AUTONOMOUS CONTROL ........ PARTIAL",
+                "HOSTILE CONTACTS .......... NONE",
+                "COMMAND OFFICER DETECTED",
+              ]}
+              onfinish={() => {
+                introUIState.update((state) => (state.progression = Progression.CREW));
+              }}
+            />
+          ) : progression === Progression.CREW ? (
+            <Report
+              key="crew"
+              audioSrc="audio/medical-report.mp3"
+              lines={[
+                "SURVIVING CREW ............ STASIS",
+                "INJURY CLASSIFICATION ..... SEVERE",
+                "LIFE SUPPORT DEPENDENCY ... CRITICAL",
+              ]}
+              onfinish={() => {
+                introUIState.update((state) => (state.progression = Progression.NAVIGATION));
+
+                startPlayback(
+                  createPlayback("audio/navigation-assessment.mp3", {
+                    effects: [{ id: "vol", type: "gain", gain: 0.5 }],
+                    onend: () => {
+                      introUIState.update((state) => (state.progression = Progression.SYSTEMS));
+                    },
+                  }),
+                );
+              }}
+            />
+          ) : progression === Progression.NAVIGATION ? (
+            <div class="w-full h-48 bg-black drop-shadow-none!">
+              <img
+                src={getAssetUrl("starchart.svg")}
+                class="size-full object-contain drop-shadow-none!"
+                alt="star chart"
+              />
+            </div>
+          ) : progression === Progression.SYSTEMS ? (
+            <Report
+              key="systems"
+              audioSrc="audio/system-failure-report.mp3"
+              lines={[
+                "AUTONOMOUS CONTROL FAILURE",
+                "REACTOR REGULATION ... DISENGAGING",
+                "THERMAL MANAGEMENT ... DISENGAGING",
+                "POWER DISTRIBUTION ... MANUAL",
+                "NAVIGATION ASSIST .... UNAVAILABLE",
+                "COMMAND AUTHORIZATION REQUIRED",
+              ]}
+              onfinish={() => {
+                introUIState.update((draft) => (draft.progression = Progression.AUTHORIZE));
+              }}
+            />
+          ) : progression === Progression.AUTHORIZE ? (
+            <AssumeCommandPrompt
+              onfinish={() => {
+                introUIState.update((draft) => (draft.progression = Progression.AI_OFFLINE));
+              }}
+            />
+          ) : progression === Progression.AI_OFFLINE ? (
+            <div class="**:text-center **:text-sm grid place-items-center h-full">
+              <Report
+                key="ai-offline"
+                audioSrc="audio/command-authority-transferred.mp3"
+                lines={["SHIP AI OFFLINE", "LAST WATCH", "REACH THE RELAY. PRESERVE THE CREW"]}
+                onfinish={() => {
+                  setFadeOut(true);
+                  // introUIState.update((draft) => (draft.progression = Progression.AUTHORIZE));
+                }}
+              />
+            </div>
+          ) : null}
+        </div>
+      </div>
+    </div>
+  );
+}
+
+interface ReportProps {
+  audioSrc?: string;
+  lines: string[];
+  onfinish: () => void;
+}
+
+function Report({ lines, audioSrc, onfinish }: ReportProps) {
+  const [index, setIndex] = scopedState(0);
+  const [playback, setPlayback] = scopedState(-1);
+
+  const handleLineFinished = () => {
+    if (index + 1 === lines.length) {
+      if (!audioSrc) onfinish();
+    } else setIndex(index + 1);
+  };
+
+  onmount(() => {
+    if (audioSrc) {
+      const pbId = createPlayback(audioSrc, {
+        effects: [{ id: "vol", type: "gain", gain: 0.5 }],
+        onend: onfinish,
+      });
+
+      setPlayback(pbId);
+      startPlayback(pbId);
+    }
+  });
+
+  onunmount(() => {
+    if (playback !== -1) {
+      disposePlayback(playback);
+    }
+  });
+
+  return (
+    <div class="relative w-full **:pointer-events-none **:select-none">
+      <div class="px-4 py-2.5 opacity-0">
+        {lines.map((line) => (
+          <p key={line} class="tracking-widest uppercase text-[10px]">
+            {line || "hello"}
+          </p>
+        ))}
+      </div>
+
+      <div class="absolute top-0 left-0 size-full px-4 py-2.5 font-mono">
+        {lines.slice(0, index + 1).map((line) => (
+          <Line key={line} text={line} oncomplete={handleLineFinished} />
+        ))}
+      </div>
+    </div>
+  );
+}
+
+interface LineProps {
+  text: string;
+  oncomplete?: () => void;
+}
+
+function Line({ text, oncomplete }: LineProps) {
+  const delayMs = 850;
+  const intervalMs = 20;
+
+  const timer = ref();
+  const [index, setIndex] = scopedState(0);
+  const [caret, setCaret] = scopedState(true);
+
+  onmount(() => {
+    setTimeout(() => {
+      timer.value = setInterval(() => {
+        setIndex((idx) => {
+          if ((!text || idx + 1 === text.length) && timer.value) {
+            clearInterval(timer.value);
+
+            setTimeout(() => {
+              oncomplete?.();
+              setCaret(false);
+            }, delayMs);
+          }
+
+          return idx + 1;
+        });
+      }, intervalMs);
+    }, delayMs);
+  });
+
+  return (
+    <p class="relative tracking-widest uppercase text-[10px] text-shadow-none!">
+      {text.slice(0, index)}
+      {caret && <span class="caret inline-block size-3 align-text-top bg-white animate-blink" />}
+    </p>
+  );
+}
+
+interface AssumeCommandPromptProps {
+  onfinish: () => void;
+}
+
+function AssumeCommandPrompt({ onfinish }: AssumeCommandPromptProps) {
+  const [showPrompt, setShowPrompt] = scopedState(false);
+  const [accepted, setAccepted] = scopedState(false);
+
+  const handleConfirm = () => {
+    setAccepted(true);
+    scheduleTask(1500, onfinish);
+  };
+
+  return (
+    <div class="flex flex-col items-center pb-2 text-center drop-shadow-none!">
+      <Report
+        lines={[
+          "EMERGENCY COMMAND TRANSFER",
+          "PRIMARY AUTONOMOUS SYSTEMS ARE NO LONGER CAPABLE OF MAINTAINING VESSEL OPERATIONS. MANUAL COMMAND AUTHORIZATION REQUIRED.",
+        ]}
+        onfinish={() => setShowPrompt(true)}
+      />
+
+      {showPrompt && (
+        <button
+          class="w-auto px-4 py-2 bg-black text-black uppercase text-[10px] font-mono tracking-widest disabled:hover:cursor-not-allowed!"
+          onclick={handleConfirm}
+          disabled={accepted}>
+          {!accepted ? "ASSUME COMMAND" : "SWITCHING..."}
+        </button>
+      )}
+    </div>
+  );
+}

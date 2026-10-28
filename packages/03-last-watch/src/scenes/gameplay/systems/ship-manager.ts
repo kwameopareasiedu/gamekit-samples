@@ -12,14 +12,13 @@ export enum ShipEvent {
   SET_RADIATOR_POWER_DEMAND = "SET_RADIATOR_POWER_DEMAND",
   TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
   TOGGLE_OXYGEN_PRODUCTION = "TOGGLE_OXYGEN_PRODUCTION",
-  CHANGE_POWER_ORDER = "CHANGE_POWER_ORDER",
   OXYGEN_DEPLETED = "OXYGEN_DEPLETED",
   HULL_DESTROYED = "HULL_DESTROYED",
 }
 
 export enum ShipSystem {
-  THRUSTERS = "THRUSTERS",
   RADIATOR = "RADIATOR",
+  THRUSTERS = "THRUSTERS",
   SHIELD = "SHIELD",
   OXYGEN = "OXYGEN",
 }
@@ -125,7 +124,6 @@ export const shipSystems = createComponentFactory(
       /* Oxygen discharge rate (minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minO2ConsumptionRate)) */
       currentConsumptionRate: 0,
     },
-    powerOrder: [ShipSystem.THRUSTERS, ShipSystem.RADIATOR, ShipSystem.SHIELD, ShipSystem.OXYGEN],
   }),
   { requires: [transform] },
 );
@@ -139,18 +137,24 @@ export const ship = createEntity("ship", [
 export const shipManager = createSystem({
   id: "ship-manager",
   componentFactories: [shipSystems],
+  createState() {
+    return {
+      powerOrder: [ShipSystem.RADIATOR, ShipSystem.THRUSTERS, ShipSystem.SHIELD, ShipSystem.OXYGEN],
+    };
+  },
   start({ entities }) {
     for (const ship of entities) {
       const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
       emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
     }
   },
-  update({ entities }) {
+  update({ entities, state }) {
     const dt = getTimeDelta();
+    const { powerOrder } = state;
 
     for (const ship of entities) {
       const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      const { metrics, reactor, thrusters, radiator, shield, hull, oxygen, powerOrder } = shipSystemsComp;
+      const { metrics, reactor, thrusters, radiator, shield, hull, oxygen } = shipSystemsComp;
 
       reactor.powerDemand =
         thrusters.powerDemand +
@@ -269,18 +273,6 @@ export const shipManager = createSystem({
       for (const ship of entities) {
         const { oxygen } = getEntityComponent(ship, shipSystems)!;
         oxygen.enabled = !oxygen.enabled;
-      }
-    },
-    [ShipEvent.CHANGE_POWER_ORDER]: ({ entities, data }) => {
-      if (data[0] === data[1]) return;
-
-      for (const ship of entities) {
-        const { powerOrder } = getEntityComponent(ship, shipSystems)!;
-        const srcIdx = powerOrder.indexOf(data[1]);
-        const dstIdx = powerOrder.indexOf(data[0]);
-
-        powerOrder.splice(srcIdx, 1);
-        powerOrder.splice(dstIdx, 0, data[1]);
       }
     },
   },
