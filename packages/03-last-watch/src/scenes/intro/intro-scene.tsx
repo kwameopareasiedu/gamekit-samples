@@ -1,7 +1,10 @@
-import { createScene } from "gamekit-engine/core/scene";
-import { createEntity } from "gamekit-engine/core/entity";
+import { animateValue, createScene } from "gamekit-engine/core/scene";
+import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { audioSource, transform } from "gamekit-engine/prefabs/component";
+import { createSystem } from "gamekit-engine/core/system";
+import { getTransitionState, getTransitionValue, Transition } from "gamekit-engine/utils/transition";
 import { introUI } from "@/scenes/intro/ui";
+import { configurePlayback } from "gamekit-engine/core/audio";
 
 const humAudio = createEntity("spaceship-hum", [
   transform(),
@@ -28,6 +31,36 @@ export const introScene = createScene({
     { src: "audio/command-authority-transferred.mp3", type: "audio" },
   ],
   entities: { hum: humAudio },
-  systems: [],
+  systems: [
+    createSystem({
+      id: "hum-fadeout",
+      createState() {
+        return {
+          audioFadeIn: animateValue(3000),
+          audioFadeOut: null as Transition | null,
+        };
+      },
+      start() {
+        const { playback } = getEntityComponent(humAudio, audioSource)!;
+        if (playback !== -1) configurePlayback(playback, { volume: 0 });
+      },
+      update({ state }) {
+        const { playback } = getEntityComponent(humAudio, audioSource)!;
+
+        if (getTransitionState(state.audioFadeIn) !== "stopped") {
+          const val = getTransitionValue(state.audioFadeIn);
+          if (playback !== -1) configurePlayback(playback, { volume: val });
+        } else if (state.audioFadeOut) {
+          const val = getTransitionValue(state.audioFadeOut);
+          if (playback !== -1) configurePlayback(playback, { volume: 1 - val });
+        }
+      },
+      react: {
+        "diagnostics-complete": ({ state }) => {
+          state.audioFadeOut = animateValue(1500);
+        },
+      },
+    }),
+  ],
   ui: introUI,
 });

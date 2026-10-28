@@ -3,7 +3,7 @@ import { onmount, onunmount, ref, scopedState } from "gamekit-engine/core/ui";
 import { introUIState, Progression } from "@/scenes/intro/ui/index.tsx";
 import { cn } from "gamekit-engine/utils/helpers";
 import { getAssetUrl } from "gamekit-engine/core/assets";
-import { scheduleTask } from "gamekit-engine/core/scene";
+import { emitEvent, scheduleTask } from "gamekit-engine/core/scene";
 import { loadScene } from "gamekit-engine/core/app";
 import { gameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 
@@ -128,7 +128,7 @@ export function DiagnosticsPanel() {
                 lines={["SHIP AI OFFLINE", "LAST WATCH", "REACH THE RELAY. PRESERVE THE CREW"]}
                 onfinish={() => {
                   setFadeOut(true);
-                  // introUIState.update((draft) => (draft.progression = Progression.AUTHORIZE));
+                  emitEvent("diagnostics-complete");
                 }}
               />
             </div>
@@ -227,7 +227,9 @@ function Line({ text, oncomplete }: LineProps) {
   return (
     <p class="relative tracking-widest uppercase text-[10px] text-shadow-none!">
       {text.slice(0, index)}
-      {caret && <span class="caret inline-block size-3 align-text-top bg-white animate-blink" />}
+      {caret && (
+        <span class="caret inline-block size-3 align-text-top bg-white animate-blink drop-shadow-none! text-shadow-none!" />
+      )}
     </p>
   );
 }
