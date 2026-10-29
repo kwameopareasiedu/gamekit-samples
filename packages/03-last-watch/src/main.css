@@ -30,6 +30,11 @@ html {
       @apply cursor-pointer;
     }
   }
+
+  .gamekit__svg > svg {
+    overflow: visible;
+    filter: none;
+  }
 }
 
 @font-face {
