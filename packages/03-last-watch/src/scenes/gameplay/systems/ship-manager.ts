@@ -2,12 +2,12 @@ import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { emitEvent, removeEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { sprite, transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
 
 export enum ShipEvent {
-  SYSTEMS_UPDATED = "SYSTEMS_UPDATED",
+  SYSTEM_UPDATED = "SYSTEM_UPDATED",
   SET_THRUSTERS_POWER_DEMAND = "SET_THRUSTERS_POWER_DEMAND",
   SET_RADIATOR_POWER_DEMAND = "SET_RADIATOR_POWER_DEMAND",
   TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
@@ -23,120 +23,131 @@ export enum ShipSystem {
   OXYGEN = "OXYGEN",
 }
 
-export const shipSystems = createComponentFactory(
-  "ship-systems",
-  () => ({
-    metrics: {
-      currentDistance: 0,
-      targetDistance: 200,
-    },
-    hull: {
-      /* Ship hull integrity */
-      integrity: 1,
-    },
-    reactor: {
-      /* Reactor integrity */
-      integrity: 1,
-      /* Rate of integrity loss when heat > maxHeat */
-      integrityLossRate: 0.025,
-      /* Max rated power output */
-      maxPower: 10000,
-      /* Combined power demand of active systems */
-      powerDemand: 0,
-      /* Current reactor output power (efficiency * outputPowerLimit) */
-      outputPower: 0,
-      /* Max rate of heat generation (when outputPower is at max) */
-      maxHeatingRate: 500,
-      /* Current heat generation rate (maxHeatingRate * operatingPower / maxPower) */
-      heatingRate: 0,
-      /* Heat build up before efficiency starts to drop */
-      heatTolerance: 2500,
-      /* Max heat build up before integrity starts to drop */
-      maxHeat: 10000,
-      /* Current heat build up (+= [heatingRate - radiator.coolingRate]) */
-      heat: 0,
-      /* Efficiency of reactor (max(minEfficiency, (1 - max(0, heat - heatTolerance) / maxHeat))) */
-      efficiency: 1,
-    },
-    thrusters: {
-      /* Max power draw from reactor */
-      maxPower: 1500,
-      /* Power demand from reactor, set by player (<= maxPower) */
-      powerDemand: 0,
-      /* Current power supplied by reactor */
-      currentPower: 0,
-      /* Max velocity (*10^6) when currentPower is at max */
-      maxVelocity: 1.5,
-      /* Current velocity (currentPower / maxPower * maxVelocity) */
-      velocity: 0,
-    },
-    radiator: {
-      /* Max power draw from reactor */
-      maxPower: 6000,
-      /* Power demand from reactor, set by player (<= maxPower) */
-      powerDemand: 0,
-      /* Current power supplied by reactor */
-      currentPower: 0,
-      /* Max rate of cooling */
-      maxCoolingRate: 317,
-      /* Rate of reactor heat dissipation ((fault ? 0.5 : 1) * (currentPower / maxPower) * maxCoolingRate) */
-      coolingRate: 0,
-      /* Efficiency of radiator (coolingRate / maxCoolingRate) */
-      efficiency: 0,
-      /* Coolant leakage indicator */
-      fault: false,
-    },
-    shield: {
-      /* Max power draw from reactor */
-      maxPower: 3500,
-      /* Current power supplied by reactor */
-      currentPower: 0,
-      /* Indicates whether shields are charging (set by player) */
-      charging: false,
-      /* Shield strength (Discharges over time when not charging) */
-      currentStrength: 0,
-      /* Max shield strength */
-      maxStrength: 5000,
-      /* Max charging rate if current power == required power */
-      maxChargeRate: 240,
-      /* Current charging rate (currentPower / maxPower * maxChargingRate) */
-      chargeRate: 0,
-      /* Rate of charge loss when disabled */
-      dischargeRate: 9,
-    },
-    oxygen: {
-      /* Indicates if oxygen production is enabled (set by player) */
-      enabled: false,
-      /* Max power draw from reactor */
-      maxPower: 2500,
-      /* Current power supplied by reactor */
-      currentPower: 0,
-      /* Max rate of oxygen production if current power is same as required power */
-      maxProductionRate: 200,
-      /* Current rate of oxygen production (currentPower / requiredPower * maxO2ProductionRate) */
-      currentProductionRate: 0,
-      /* Max oxygen levels */
-      maxLevel: 4000,
-      /* Current oxygen levels */
-      currentLevel: 4000,
-      /* Minimum oxygen consumption rate (Normal if no hull breach) */
-      minConsumptionRate: 9,
-      /* Oxygen discharge rate (minO2ConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minO2ConsumptionRate)) */
-      currentConsumptionRate: 0,
-    },
+export const $hull = createComponentFactory("hull", () => ({
+  /* Ship hull integrity */
+  integrity: 1,
+}));
+
+export const $reactor = createComponentFactory(
+  "reactor",
+  (args: { maxHeatingRate: number; heatTolerance: number; maxHeat: number }) => ({
+    /* Reactor integrity */
+    integrity: 1,
+    /* Rate of integrity loss when heat > maxHeat */
+    integrityLossRate: 0.015,
+    /* Max rated power output */
+    maxPower: 10000,
+    /* Combined power demand of active systems */
+    powerDemand: 0,
+    /* Current reactor output power (efficiency * outputPowerLimit) */
+    outputPower: 0,
+    /* Max rate of heat generation (when outputPower is at max) */
+    maxHeatingRate: args.maxHeatingRate,
+    /* Current heat generation rate (maxHeatingRate * operatingPower / maxPower) */
+    heatingRate: 0,
+    /* Heat build up before efficiency starts to drop */
+    heatTolerance: args.heatTolerance,
+    /* Max heat build up before integrity starts to drop */
+    maxHeat: args.maxHeat,
+    /* Current heat build up (+= [heatingRate - radiator.coolingRate]) */
+    heat: 0,
+    /* Efficiency of reactor (max(minEfficiency, (1 - max(0, heat - heatTolerance) / maxHeat))) */
+    efficiency: 0,
   }),
-  { requires: [transform] },
 );
 
-export const ship = createEntity("ship", [
-  transform({ pos: [-128, 0], hmr: true }),
-  sprite({ src: "images/ship.png", size: [225, 96], layer: 1 }),
-  shipSystems(),
-]);
+export const $thrusters = createComponentFactory("thrusters", (args: { maxVelocity: number }) => ({
+  /* Max power draw from reactor */
+  maxPower: 1750,
+  /* Power demand from reactor, set by player (<= maxPower) */
+  powerDemand: 0,
+  /* Current power supplied by reactor */
+  currentPower: 0,
+  /* Max velocity (*10^6) when currentPower is at max */
+  maxVelocity: args.maxVelocity,
+  /* Current velocity (currentPower / maxPower * maxVelocity) */
+  velocity: 0,
+}));
+
+export const $radiator = createComponentFactory("radiator", (args: { maxCoolingRate: number }) => ({
+  /* Max power draw from reactor */
+  maxPower: 3000,
+  /* Power demand from reactor, set by player (<= maxPower) */
+  powerDemand: 0,
+  /* Current power supplied by reactor */
+  currentPower: 0,
+  /* Max rate of cooling */
+  maxCoolingRate: args.maxCoolingRate,
+  /* Rate of reactor heat dissipation ((fault ? 0.5 : 1) * (currentPower / maxPower) * maxCoolingRate) */
+  coolingRate: 0,
+  /* Efficiency of radiator (coolingRate / maxCoolingRate) */
+  efficiency: 0,
+  /* Coolant leakage indicator */
+  fault: false,
+}));
+
+export const $shield = createComponentFactory("shield", (args: { initialStrength: number }) => ({
+  /* Max power draw from reactor */
+  maxPower: 3500,
+  /* Current power supplied by reactor */
+  currentPower: 0,
+  /* Indicates whether shields are charging (set by player) */
+  charging: false,
+  /* Shield strength (Discharges over time when not charging) */
+  strength: args.initialStrength,
+  /* Max shield strength */
+  maxStrength: 5000,
+  /* Max charging rate if current power == required power */
+  maxChargeRate: 75,
+  /* Current charging rate (currentPower / maxPower * maxChargingRate) */
+  chargeRate: 0,
+  /* Rate of charge loss when disabled */
+  dischargeRate: 12,
+}));
+
+export const $oxygen = createComponentFactory("oxygen", () => ({
+  /* Indicates if oxygen production is enabled (set by player) */
+  enabled: false,
+  /* Max power draw from reactor */
+  maxPower: 2500,
+  /* Current power supplied by reactor */
+  currentPower: 0,
+  /* Max rate of oxygen production if current power is same as required power */
+  maxProductionRate: 24,
+  /* Current rate of oxygen production (currentPower / requiredPower * maxProductionRate) */
+  productionRate: 0,
+  /* Max oxygen levels */
+  maxLevel: 4000,
+  /* Current oxygen levels */
+  level: 4000,
+  /* Minimum oxygen consumption rate (Normal if no hull breach) */
+  minConsumptionRate: 9,
+  /* Oxygen discharge rate (minConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minConsumptionRate)) */
+  consumptionRate: 0,
+}));
+
+export function createShip(config: {
+  reactor: Omit<Parameters<typeof $reactor>[0], "hmr">;
+  thrusters: Omit<Parameters<typeof $thrusters>[0], "hmr">;
+  radiator: Omit<Parameters<typeof $radiator>[0], "hmr">;
+  shield: Omit<Parameters<typeof $shield>[0], "hmr">;
+  oxygen: Omit<Parameters<typeof $oxygen>[0], "hmr">;
+}) {
+  return createEntity("ship", [
+    $transform({ pos: [-128, 0], hmr: true }),
+    $sprite({ src: "images/ship.png", size: [225, 96], layer: 1 }),
+    $hull(),
+    $reactor(config.reactor),
+    $thrusters(config.thrusters),
+    $radiator(config.radiator),
+    $shield(config.shield),
+    $oxygen(config.oxygen),
+  ]);
+}
 
 export const shipManager = createSystem({
   id: "ship-manager",
-  componentFactories: [shipSystems],
+  componentFactories: [$hull, $reactor, $thrusters, $radiator, $shield, $oxygen],
   createState() {
     return {
       powerOrder: [ShipSystem.RADIATOR, ShipSystem.THRUSTERS, ShipSystem.SHIELD, ShipSystem.OXYGEN],
@@ -144,8 +155,19 @@ export const shipManager = createSystem({
   },
   start({ entities }) {
     for (const ship of entities) {
-      const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
+      const hull = getEntityComponent(ship, $hull)!;
+      const reactor = getEntityComponent(ship, $reactor)!;
+      const thrusters = getEntityComponent(ship, $thrusters)!;
+      const radiator = getEntityComponent(ship, $radiator)!;
+      const shield = getEntityComponent(ship, $shield)!;
+      const oxygen = getEntityComponent(ship, $oxygen)!;
+
+      emitEvent(ShipEvent.SYSTEM_UPDATED, hull);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, reactor);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, thrusters);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, radiator);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, shield);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, oxygen);
     }
   },
   update({ entities, state }) {
@@ -153,8 +175,12 @@ export const shipManager = createSystem({
     const { powerOrder } = state;
 
     for (const ship of entities) {
-      const shipSystemsComp = getEntityComponent(ship, shipSystems)!;
-      const { metrics, reactor, thrusters, radiator, shield, hull, oxygen } = shipSystemsComp;
+      const hull = getEntityComponent(ship, $hull)!;
+      const reactor = getEntityComponent(ship, $reactor)!;
+      const thrusters = getEntityComponent(ship, $thrusters)!;
+      const radiator = getEntityComponent(ship, $radiator)!;
+      const shield = getEntityComponent(ship, $shield)!;
+      const oxygen = getEntityComponent(ship, $oxygen)!;
 
       reactor.powerDemand =
         thrusters.powerDemand +
@@ -189,7 +215,7 @@ export const shipManager = createSystem({
           thrusters.currentPower = lerp(thrusters.currentPower, currentPower, dt);
           thrusters.velocity = (thrusters.currentPower / thrusters.maxPower) * thrusters.maxVelocity;
 
-          metrics.currentDistance = Math.min(metrics.currentDistance + thrusters.velocity * dt, metrics.targetDistance);
+          // metrics.currentDistance = Math.min(metrics.currentDistance + thrusters.velocity * dt, metrics.targetDistance);
 
           systemOperatingPower = thrusters.currentPower;
         } else if (sys === ShipSystem.RADIATOR) {
@@ -208,40 +234,45 @@ export const shipManager = createSystem({
             shield.currentPower = lerp(shield.currentPower, currentPower, dt);
             shield.chargeRate = (shield.currentPower / shield.maxPower) * shield.maxChargeRate;
             systemOperatingPower = shield.currentPower;
-          } else if (shield.currentStrength > 0) {
+          } else if (shield.strength > 0) {
             shield.currentPower = lerp(shield.currentPower, 0, dt);
             shield.chargeRate = 0;
           }
 
           const netChargingRate = shield.chargeRate - shield.dischargeRate;
-          shield.currentStrength = clamp(shield.currentStrength + netChargingRate * dt, 0, shield.maxStrength);
+          shield.strength = clamp(shield.strength + netChargingRate * dt, 0, shield.maxStrength);
         } else if (sys === ShipSystem.OXYGEN) {
           if (oxygen.enabled && availablePower > 0.1) {
             const currentPower = Math.min(oxygen.maxPower, availablePower);
             oxygen.currentPower = lerp(oxygen.currentPower, currentPower, dt);
 
             const productionRate = (oxygen.currentPower / oxygen.maxPower) * oxygen.maxProductionRate;
-            oxygen.currentProductionRate = lerp(oxygen.currentProductionRate, productionRate, dt);
+            oxygen.productionRate = lerp(oxygen.productionRate, productionRate, dt);
 
             systemOperatingPower = oxygen.currentPower;
-          } else if (oxygen.currentProductionRate > 0) {
+          } else if (oxygen.productionRate > 0) {
             oxygen.currentPower = lerp(oxygen.currentPower, 0, dt);
-            oxygen.currentProductionRate = lerp(oxygen.currentProductionRate, 0, dt);
+            oxygen.productionRate = lerp(oxygen.productionRate, 0, dt);
           }
 
-          oxygen.currentConsumptionRate =
+          oxygen.consumptionRate =
             oxygen.minConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * oxygen.minConsumptionRate);
 
-          const netProductionRate = (oxygen.currentProductionRate - oxygen.currentConsumptionRate) * dt;
-          oxygen.currentLevel = clamp(oxygen.currentLevel + netProductionRate, 0, oxygen.maxLevel);
+          const netProductionRate = (oxygen.productionRate - oxygen.consumptionRate) * dt;
+          oxygen.level = clamp(oxygen.level + netProductionRate, 0, oxygen.maxLevel);
         }
 
         availablePower -= systemOperatingPower;
       }
 
-      emitEvent(ShipEvent.SYSTEMS_UPDATED, shipSystemsComp);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, hull);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, reactor);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, thrusters);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, radiator);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, shield);
+      emitEvent(ShipEvent.SYSTEM_UPDATED, oxygen);
 
-      if (oxygen.currentLevel <= 0) {
+      if (oxygen.level <= 0) {
         emitEvent(ShipEvent.OXYGEN_DEPLETED);
         removeEntity(ship);
       } else if (hull.integrity <= 0) {
@@ -251,27 +282,27 @@ export const shipManager = createSystem({
     }
   },
   react: {
-    [ShipEvent.SET_RADIATOR_POWER_DEMAND]: ({ data, entities }) => {
-      for (const ship of entities) {
-        const { radiator } = getEntityComponent(ship, shipSystems)!;
-        radiator.powerDemand = data as number;
-      }
-    },
     [ShipEvent.SET_THRUSTERS_POWER_DEMAND]: ({ data, entities }) => {
       for (const ship of entities) {
-        const { thrusters } = getEntityComponent(ship, shipSystems)!;
+        const thrusters = getEntityComponent(ship, $thrusters)!;
         thrusters.powerDemand = data as number;
+      }
+    },
+    [ShipEvent.SET_RADIATOR_POWER_DEMAND]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const radiator = getEntityComponent(ship, $radiator)!;
+        radiator.powerDemand = data as number;
       }
     },
     [ShipEvent.TOGGLE_SHIELD_CHARGE]: ({ entities }) => {
       for (const ship of entities) {
-        const { shield } = getEntityComponent(ship, shipSystems)!;
+        const shield = getEntityComponent(ship, $shield)!;
         shield.charging = !shield.charging;
       }
     },
     [ShipEvent.TOGGLE_OXYGEN_PRODUCTION]: ({ entities }) => {
       for (const ship of entities) {
-        const { oxygen } = getEntityComponent(ship, shipSystems)!;
+        const oxygen = getEntityComponent(ship, $oxygen)!;
         oxygen.enabled = !oxygen.enabled;
       }
     },

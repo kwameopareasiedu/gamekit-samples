@@ -2,26 +2,28 @@ import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { addEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { sprite, transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 
-const TILE_SIZE = 1024;
+const TILE_SIZE = 256;
+const TILE_LENGTH_X = 3;
+const TILE_LENGTH_Y = 2;
 const SPEED_MULTIPLIER = 150;
 
-const marker = createComponentFactory("backdrop-marker", () => ({}));
+const $marker = createComponentFactory("backdrop-marker", () => ({}));
 
 export const backdropManager = createSystem({
   id: "backdrop-manager",
-  componentFactories: [marker],
+  componentFactories: [$marker],
   createState() {
     return {
       speed: 0,
     };
   },
   start() {
-    for (let x = -3; x < 3; x++) {
-      for (let y = -1; y < 1; y++) {
+    for (let x = -TILE_LENGTH_X; x < TILE_LENGTH_X; x++) {
+      for (let y = -TILE_LENGTH_Y; y < TILE_LENGTH_Y; y++) {
         addEntity(createBackdropEntity(x * TILE_SIZE, y * TILE_SIZE));
       }
     }
@@ -30,26 +32,28 @@ export const backdropManager = createSystem({
     const dt = getTimeDelta();
 
     for (const backdrop of entities) {
-      const tx = getEntityComponent(backdrop, transform)!;
+      const tx = getEntityComponent(backdrop, $transform)!;
 
       tx.pos[0] -= state.speed * SPEED_MULTIPLIER * dt;
 
-      if (tx.pos[0] < -3 * TILE_SIZE) {
-        tx.pos[0] += 6 * TILE_SIZE;
+      if (tx.pos[0] < -TILE_LENGTH_X * TILE_SIZE) {
+        tx.pos[0] += 2 * TILE_LENGTH_X * TILE_SIZE;
       }
     }
   },
   react: {
-    [ShipEvent.SYSTEMS_UPDATED]: ({ state, data }) => {
-      state.speed = data.thrusters.velocity;
+    [ShipEvent.SYSTEM_UPDATED]: ({ state, data }) => {
+      if (data.__id === "thrusters") {
+        state.speed = data.velocity;
+      }
     },
   },
 });
 
 function createBackdropEntity(x: number, y: number) {
   return createEntity("backdrop", [
-    transform({ pos: [x, y] }),
-    sprite({ src: "images/nebula.png", size: [TILE_SIZE, TILE_SIZE] }),
-    marker(),
+    $transform({ pos: [x, y] }),
+    $sprite({ src: "images/nebula.png", size: [TILE_SIZE, TILE_SIZE] }),
+    $marker(),
   ]);
 }

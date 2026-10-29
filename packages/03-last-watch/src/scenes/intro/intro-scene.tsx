@@ -1,14 +1,14 @@
 import { animateValue, createScene } from "gamekit-engine/core/scene";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
-import { audioSource, transform } from "gamekit-engine/prefabs/component";
+import { $audioSource, $transform } from "gamekit-engine/prefabs/component";
 import { createSystem } from "gamekit-engine/core/system";
 import { getTransitionState, getTransitionValue, Transition } from "gamekit-engine/utils/transition";
 import { introUI } from "@/scenes/intro/ui";
 import { configurePlayback } from "gamekit-engine/core/audio";
 
 const humAudio = createEntity("spaceship-hum", [
-  transform(),
-  audioSource({
+  $transform(),
+  $audioSource({
     src: "audio/spaceship-hum.mp3",
     autoPlay: true,
     loop: true,
@@ -41,11 +41,11 @@ export const introScene = createScene({
         };
       },
       start() {
-        const { playback } = getEntityComponent(humAudio, audioSource)!;
+        const { playback } = getEntityComponent(humAudio, $audioSource)!;
         if (playback !== -1) configurePlayback(playback, { volume: 0 });
       },
       update({ state }) {
-        const { playback } = getEntityComponent(humAudio, audioSource)!;
+        const { playback } = getEntityComponent(humAudio, $audioSource)!;
 
         if (getTransitionState(state.audioFadeIn) !== "stopped") {
           const val = getTransitionValue(state.audioFadeIn);

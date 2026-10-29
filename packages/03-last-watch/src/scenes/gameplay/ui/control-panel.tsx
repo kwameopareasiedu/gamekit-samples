@@ -9,16 +9,15 @@ interface ControlPanelProps {
 }
 
 export function ControlPanel({ class: clazz }: ControlPanelProps) {
-  const { ship } = gameplayUIState((state) => state);
-  const { reactor, radiator, shield, oxygen, thrusters } = ship;
+  const { reactor, radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
   const reactorOverheat = reactor.heat > reactor.heatTolerance;
   const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
   const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
   const radiatorFault = radiator.fault;
   const shieldLowPower = shield.charging && shield.currentPower < 0.05 * shield.maxPower;
-  const shieldLowStrength = shield.currentStrength / shield.maxStrength < 0.35;
+  const shieldLowStrength = shield.strength / shield.maxStrength < 0.35;
   const oxygenLowPower = oxygen.enabled && oxygen.currentPower < 0.4 * oxygen.maxPower;
-  const oxygenLowOxygen = oxygen.currentLevel / oxygen.maxLevel < 0.25;
+  const oxygenLowOxygen = oxygen.level / oxygen.maxLevel < 0.25;
   const thrustersLowPower = thrusters.currentPower < 0.75 * thrusters.powerDemand;
 
   return (
@@ -65,7 +64,7 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
             <div class="group flex items-center gap-2 font-mono" data-enabled={shield.charging}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
               <SVG path="shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
-              <Meter current={shield.currentStrength} max={shield.maxStrength} />
+              <Meter current={shield.strength} max={shield.maxStrength} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
               <Warning icon="shield.svg" class="text-red-500" enabled={shieldLowStrength} />
             </div>
@@ -73,7 +72,7 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
             <div class="group flex items-center gap-2 font-mono" data-enabled={oxygen.enabled}>
               <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">OXYGEN</p>
               <SVG path="oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
-              <Meter current={oxygen.currentLevel} max={oxygen.maxLevel} />
+              <Meter current={oxygen.level} max={oxygen.maxLevel} />
               <Warning icon="voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
               <Warning icon="oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
             </div>
