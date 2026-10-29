@@ -24,8 +24,8 @@ export const gameplayUI = createUI({
     [ShipEvent.SYSTEM_UPDATED]: ({ data }) => {
       if (data.__id === "hull") gameplayUIState.update((state) => (state.hull = data));
       if (data.__id === "reactor") gameplayUIState.update((state) => (state.reactor = data));
-      if (data.__id === "thrusters") gameplayUIState.update((state) => (state.thrusters = data));
       if (data.__id === "radiator") gameplayUIState.update((state) => (state.radiator = data));
+      if (data.__id === "thrusters") gameplayUIState.update((state) => (state.thrusters = data));
       if (data.__id === "shield") gameplayUIState.update((state) => (state.shield = data));
       if (data.__id === "oxygen") gameplayUIState.update((state) => (state.oxygen = data));
     },
@@ -35,8 +35,8 @@ export const gameplayUI = createUI({
 export const gameplayUIState = sharedState<{
   hull: ReturnType<typeof $hull>;
   reactor: ReturnType<typeof $reactor>;
-  thrusters: ReturnType<typeof $thrusters>;
   radiator: ReturnType<typeof $radiator>;
+  thrusters: ReturnType<typeof $thrusters>;
   shield: ReturnType<typeof $shield>;
   oxygen: ReturnType<typeof $oxygen>;
 }>("gameplay", () => ({
@@ -60,13 +60,6 @@ export const gameplayUIState = sharedState<{
     heat: 0,
     efficiency: 0,
   },
-  thrusters: {
-    maxPower: 0,
-    powerDemand: 0,
-    currentPower: 0,
-    maxVelocity: 0,
-    velocity: 0,
-  },
   radiator: {
     maxPower: 0,
     powerDemand: 0,
@@ -75,6 +68,13 @@ export const gameplayUIState = sharedState<{
     coolingRate: 0,
     efficiency: 0,
     fault: false,
+  },
+  thrusters: {
+    maxPower: 0,
+    powerDemand: 0,
+    currentPower: 0,
+    maxVelocity: 0,
+    velocity: 0,
   },
   shield: {
     maxPower: 0,

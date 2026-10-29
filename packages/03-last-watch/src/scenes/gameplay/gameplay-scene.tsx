@@ -6,22 +6,22 @@ import { gameplayUI } from "@/scenes/gameplay/ui";
 const shipConfigs = {
   cadet: {
     reactor: { maxHeatingRate: 500, heatTolerance: 3500, maxHeat: 10000 },
-    thrusters: { maxVelocity: 0.8 },
     radiator: { maxCoolingRate: 350 },
+    thrusters: { maxVelocity: 0.8 },
     shield: { initialStrength: 4000 },
     oxygen: {},
   },
   standard: {
     reactor: { maxHeatingRate: 550, heatTolerance: 2500, maxHeat: 8000 },
-    thrusters: { maxVelocity: 0.8 },
     radiator: { maxCoolingRate: 300 },
+    thrusters: { maxVelocity: 0.8 },
     shield: { initialStrength: 3000 },
     oxygen: {},
   },
   redline: {
     reactor: { maxHeatingRate: 700, heatTolerance: 2000, maxHeat: 8000 },
-    thrusters: { maxVelocity: 1.1 },
     radiator: { maxCoolingRate: 200 },
+    thrusters: { maxVelocity: 1.1 },
     shield: { initialStrength: 2000 },
     oxygen: {},
   },
