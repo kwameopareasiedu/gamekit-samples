@@ -1,9 +1,9 @@
 import { createEntity } from "gamekit-engine/core/entity";
-import { audioSource, transform } from "gamekit-engine/prefabs/component";
+import { $audioSource, $transform } from "gamekit-engine/prefabs/component";
 
 export const spaceAmbience = createEntity("space-ambience", [
-  transform(),
-  audioSource({
+  $transform(),
+  $audioSource({
     src: "space-ambience.mp3",
     loop: true,
     autoPlay: true,

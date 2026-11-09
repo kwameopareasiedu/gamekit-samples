@@ -1,5 +1,5 @@
 import { init, quit } from "gamekit-engine/core/app";
-import { createScene, getUiState } from "gamekit-engine/core/scene";
+import { createScene } from "gamekit-engine/core/scene";
 import { resolutions } from "gamekit-engine/core/settings";
 import { backgroundManager } from "@/ecs/systems/background-manager.ts";
 import { player } from "@/ecs/entities/player.ts";
@@ -7,14 +7,16 @@ import { playerDriver } from "@/ecs/systems/player-driver.ts";
 import { spaceAmbience } from "@/ecs/entities/space-ambience.ts";
 import { createProbe } from "@/ecs/entities/probe.ts";
 import { randInt } from "gamekit-engine/utils/math";
-import { createUI } from "gamekit-engine/core/ui";
+import { createUI, sharedState } from "gamekit-engine/core/ui";
 import { getAssetUrl } from "gamekit-engine/core/assets";
+
+const state = sharedState("main", () => ({ health: 100, armor: 100, entities: 0 }));
 
 export default async function () {
   await init({
     resolution: resolutions.hd,
     initialScene: createScene({
-      id: "first-scene",
+      name: "first-scene",
       assets: [
         { src: "nebula.png", type: "image" },
         { src: "frigate.png", type: "image" },
@@ -43,14 +45,7 @@ export default async function () {
       },
       systems: [backgroundManager, playerDriver],
       ui: createUI({
-        createState() {
-          return {
-            health: 100,
-            armor: 100,
-            entities: 0,
-          };
-        },
-        get({ state }) {
+        get() {
           return (
             <div class="**:text-pink-500 size-full flex items-center justify-center">
               <img src={getAssetUrl("frigate.png")} alt="Frigate" />
@@ -58,9 +53,9 @@ export default async function () {
               <span class="text-green-400! font-bold">Hello World</span>
 
               <div id="mama1" class="align">
-                <p>Health: {state.health}</p>
-                <p>Armory: {state.armor}</p>
-                <p>Entities: {state.entities}</p>
+                <p>Health: {state.state.health}</p>
+                <p>Armory: {state.state.armor}</p>
+                <p>Entities: {state.state.entities}</p>
 
                 <ActionPanel />
 
@@ -74,24 +69,19 @@ export default async function () {
             </div>
           );
         },
-        react: {
-          "gamekit::add-entity": ({ state }) => state.entities++,
-        },
       }),
     }),
   });
 }
 
 function ActionPanel() {
-  const state = getUiState()!;
-
   return (
     <div id="action">
       <button
         key="btn-1"
         type="button"
         class="btn btn-primary btn-sm"
-        onclick={() => state.health++}>
+        onclick={() => state.update((state) => state.entities++)}>
         +HP
       </button>
     </div>

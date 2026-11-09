@@ -1,20 +1,22 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { createEntity } from "gamekit-engine/core/entity";
 import { getCamera } from "gamekit-engine/core/camera";
-import { sprite, transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { addEntity } from "gamekit-engine/core/scene";
 import { createComponentFactory } from "gamekit-engine/core/component";
 
 const TILE_SIZE = 2048;
 const COVERAGE_SIZE = 2;
 
-const bgTileMarker = createComponentFactory("bg-tile-marker", () => ({}), {
-  requires: [sprite, transform],
+const $bgTileMarker = createComponentFactory({
+  name: "bg-tile-marker",
+  get: () => ({}),
+  deps: [$sprite, $transform],
 });
 
 export const backgroundManager = createSystem({
-  id: "background-manager",
-  componentFactories: [bgTileMarker],
+  name: "background-manager",
+  deps: [$bgTileMarker],
   createState() {
     return {
       cellsReached: new Set<string>(),
@@ -46,8 +48,8 @@ function encodePosition(x: number, y: number) {
 
 function createBackgroundTile(x: number, y: number) {
   return createEntity("background-tile", [
-    transform({ pos: [x, y] }),
-    sprite({ src: "nebula.png", size: [TILE_SIZE, TILE_SIZE] }),
-    bgTileMarker(),
+    $transform({ pos: [x, y] }),
+    $sprite({ src: "nebula.png", size: [TILE_SIZE, TILE_SIZE] }),
+    $bgTileMarker(),
   ]);
 }

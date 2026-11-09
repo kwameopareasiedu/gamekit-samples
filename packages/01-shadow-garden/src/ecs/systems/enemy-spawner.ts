@@ -5,12 +5,9 @@ import { randInt } from "gamekit-engine/utils/math";
 import { enemy } from "@/ecs/entities/enemy.ts";
 
 export const enemySpawner = createSystem({
-  id: "enemy-spawner",
+  name: "enemy-spawner",
   createState() {
-    return {
-      count: 10,
-      secondsNextSpawn: 2,
-    };
+    return { count: 10, secondsNextSpawn: 2 };
   },
   update({ state }) {
     if (state.count <= 0) return;

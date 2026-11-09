@@ -2,8 +2,8 @@ import { init } from "gamekit-engine/core/app";
 import { createScene } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import {
-  activateShader,
   loadShader,
+  setActiveShader,
   setClearColor,
   setShaderUniform,
 } from "gamekit-engine/core/renderer";
@@ -44,7 +44,7 @@ export default async function () {
   await init({
     resolution: resolutions.vga,
     initialScene: createScene({
-      id: "test",
+      name: "test",
       assets: [
         { src: "grass-tile-set.png", type: "image" },
         { src: "prop-tile.png", type: "image" },
@@ -66,11 +66,11 @@ export default async function () {
       },
       systems: [
         createSystem({
-          id: "first-system",
+          name: "first-system",
           start() {
             setClearColor("#030707");
             loadShader("vignette", vignetteShader);
-            activateShader("vignette");
+            setActiveShader("vignette");
             setShaderUniform("alpha", "float", 5);
           },
         }),

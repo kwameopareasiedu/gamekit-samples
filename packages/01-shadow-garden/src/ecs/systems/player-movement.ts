@@ -1,14 +1,14 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { KEY_A, KEY_D, KEY_S, KEY_W, keyHeld } from "gamekit-engine/core/input";
-import { playerMarker } from "@/ecs/components/player-marker.ts";
+import { $playerMarker } from "@/ecs/components/player-marker.ts";
 
 export const playerMovement = createSystem({
-  id: "player-movement",
-  componentFactories: [playerMarker],
+  name: "player-movement",
+  deps: [$playerMarker],
   update({ entities }) {
     const up = keyHeld(KEY_W);
     const right = keyHeld(KEY_D);
@@ -17,8 +17,8 @@ export const playerMovement = createSystem({
     const dt = getTimeDelta();
 
     for (const player of entities) {
-      const tx = getEntityComponent(player, transform)!;
-      const mkr = getEntityComponent(player, playerMarker)!;
+      const tx = getEntityComponent(player, $transform)!;
+      const mkr = getEntityComponent(player, $playerMarker)!;
 
       if (up) tx.pos[1] += mkr.speed * dt;
       if (right) tx.pos[0] += mkr.speed * dt;

@@ -5,7 +5,7 @@ import { clamp, isPracticallyEqual, lerp } from "gamekit-engine/utils/math";
 import { getResolution } from "gamekit-engine/core/app";
 
 export const cameraPlayerTracking = createSystem({
-  id: "camera-player-tracking",
+  name: "camera-player-tracking",
   createState() {
     return {
       playerPos: [0, 0],

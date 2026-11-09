@@ -1,13 +1,13 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { isPracticallyZero } from "gamekit-engine/utils/math";
-import { enemyMarker } from "@/ecs/components/enemy-marker.ts";
+import { $enemyMarker } from "@/ecs/components/enemy-marker.ts";
 
 export const enemyPlayerTracking = createSystem({
-  id: "enemy-player-tracking",
-  componentFactories: [enemyMarker],
+  name: "enemy-player-tracking",
+  deps: [$enemyMarker],
   createState() {
     return { playerPos: [0, 0] };
   },
@@ -17,8 +17,8 @@ export const enemyPlayerTracking = createSystem({
     const dt = getTimeDelta();
 
     for (const enemy of entities) {
-      const { pos } = getEntityComponent(enemy, transform)!;
-      const { offset, speed } = getEntityComponent(enemy, enemyMarker)!;
+      const { pos } = getEntityComponent(enemy, $transform)!;
+      const { offset, speed } = getEntityComponent(enemy, $enemyMarker)!;
 
       if (!isPracticallyZero(pos[0] - state.playerPos[0])) {
         const dir = Math.sign(pos[0] - (state.playerPos[0] + offset[0]));

@@ -1,13 +1,13 @@
 import { createSystem } from "gamekit-engine/core/system";
-import { enemyMarker } from "@/ecs/components/enemy-marker.ts";
+import { $enemyMarker } from "@/ecs/components/enemy-marker.ts";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/prefabs/component";
 import { Bounds, boundsIntersect } from "gamekit-engine/utils/math";
 import { emitEvent } from "gamekit-engine/core/scene";
 
 export const collisionDetector = createSystem({
-  id: "collision-detector",
-  componentFactories: [enemyMarker],
+  name: "collision-detector",
+  deps: [$enemyMarker],
   updateIntervalMs: 1000,
   createState() {
     return {
@@ -25,7 +25,7 @@ export const collisionDetector = createSystem({
     ];
 
     for (const enemy of entities) {
-      const { pos } = getEntityComponent(enemy, transform)!;
+      const { pos } = getEntityComponent(enemy, $transform)!;
 
       const enemyBounds: Bounds = [
         pos[0] - 0.5 * enemySize[0],

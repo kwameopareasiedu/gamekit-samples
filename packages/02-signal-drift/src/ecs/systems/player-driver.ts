@@ -1,16 +1,16 @@
 import { createSystem } from "gamekit-engine/core/system";
-import { playerMarker } from "@/ecs/entities/player.ts";
+import { $playerMarker } from "@/ecs/entities/player.ts";
 import { KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP, keyHeld } from "gamekit-engine/core/input";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/prefabs/component";
 import { cos, isPracticallyZero, lerp, sin } from "gamekit-engine/utils/math";
 import { focusCamera, orientCamera } from "gamekit-engine/core/camera";
 import { orientListener } from "gamekit-engine/core/audio";
 
 export const playerDriver = createSystem({
-  id: "player-driver",
-  componentFactories: [playerMarker],
+  name: "player-driver",
+  deps: [$playerMarker],
   createState() {
     return {
       velocity: 0,
@@ -25,7 +25,7 @@ export const playerDriver = createSystem({
   update({ entities, state }) {
     const dt = getTimeDelta();
     const player = entities[0]!;
-    const tx = getEntityComponent(player, transform)!;
+    const tx = getEntityComponent(player, $transform)!;
     const { pos, rot } = tx;
 
     if (keyHeld(KEY_UP)) {

@@ -1,10 +1,10 @@
 import { createComponentFactory } from "gamekit-engine/core/component";
-import { sprite, transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { randFloat } from "gamekit-engine/utils/math";
 
-export const enemyMarker = createComponentFactory(
-  "enemy-marker",
-  () => {
+export const $enemyMarker = createComponentFactory({
+  name: "enemy-marker",
+  get: () => {
     const offsetVal = 25;
 
     return {
@@ -12,5 +12,5 @@ export const enemyMarker = createComponentFactory(
       speed: randFloat(50, 100),
     };
   },
-  { requires: [transform, sprite] },
-);
+  deps: [$transform, $sprite],
+});
