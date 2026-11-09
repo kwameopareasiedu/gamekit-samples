@@ -150,8 +150,11 @@ export function createShip(config: {
 }) {
   return createEntity("ship", [
     $transform({ pos: [0, -20], scale: [0.5, 0.5], hmr: true }),
-    $sprite({ src: "images/ship.png", size: [933, 302], layer: 1 }),
+    $sprite({ src: "images/ship.png", size: [933, 302], layer: 2 }),
     $sprite({ id: "shield", src: "images/shield.png", size: [1100, 419], layer: 1, opacity: 1 }),
+    $sprite({ id: "eng-c", src: "images/thrust.png", size: [177, 148], offset: [-220, 0], layer: 1, opacity: 0.3 }),
+    $sprite({ id: "eng-l", src: "images/thrust.png", size: [130, 109], offset: [-210, 38], layer: 1, opacity: 0.3 }),
+    $sprite({ id: "eng-r", src: "images/thrust.png", size: [130, 109], offset: [-210, -38], layer: 1, opacity: 0.3 }),
     $hull(),
     $reactor(config.reactor),
     $radiator(config.radiator),
@@ -221,7 +224,10 @@ export const shipManager = createSystem({
       const thrusters = getEntityComponent(ship, $thrusters)!;
       const shield = getEntityComponent(ship, $shield)!;
       const oxygen = getEntityComponent(ship, $oxygen)!;
-      const shieldSprite = getEntityComponent(ship, $sprite, { id: "shield" });
+      const shieldSprite = getEntityComponent(ship, $sprite, { id: "shield" })!;
+      const engineCSprite = getEntityComponent(ship, $sprite, { id: "eng-c" })!;
+      const engineLSprite = getEntityComponent(ship, $sprite, { id: "eng-l" })!;
+      const engineRSprite = getEntityComponent(ship, $sprite, { id: "eng-r" })!;
 
       reactor.powerDemand =
         thrusters.powerDemand +
@@ -266,6 +272,15 @@ export const shipManager = createSystem({
           thrusters.currentPower = lerp(thrusters.currentPower, currentPower, 0.5 * dt);
           thrusters.velocity = (thrusters.currentPower / thrusters.maxPower) * thrusters.maxVelocity;
 
+          const powRatio = thrusters.currentPower / thrusters.maxPower;
+          engineCSprite.opacity = powRatio * powRatio;
+          engineLSprite.opacity = powRatio * powRatio;
+          engineRSprite.opacity = powRatio * powRatio;
+
+          engineCSprite.offset[0] = lerp(-210, -220, powRatio);
+          engineLSprite.offset[0] = lerp(-200, -210, powRatio);
+          engineRSprite.offset[0] = lerp(-200, -210, powRatio);
+
           systemOperatingPower = thrusters.currentPower;
         } else if (sys === ShipSystem.SHIELD) {
           if (shield.charging && availablePower > 0.1) {
@@ -281,10 +296,8 @@ export const shipManager = createSystem({
           const netChargingRate = shield.chargeRate - shield.dischargeRate;
           shield.strength = clamp(shield.strength + netChargingRate * dt, 0, shield.maxStrength);
 
-          if (shieldSprite) {
-            const val = shield.strength / shield.maxStrength;
-            shieldSprite.opacity = val * val;
-          }
+          const strRatio = shield.strength / shield.maxStrength;
+          shieldSprite.opacity = strRatio * strRatio;
         } else if (sys === ShipSystem.OXYGEN) {
           if (oxygen.enabled && availablePower > 0.1) {
             const currentPower = Math.min(oxygen.maxPower, availablePower);
