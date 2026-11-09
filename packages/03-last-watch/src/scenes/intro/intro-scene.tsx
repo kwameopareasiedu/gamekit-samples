@@ -1,4 +1,4 @@
-import { animateValue, createScene } from "gamekit-engine/core/scene";
+import { beginTransition, createScene } from "gamekit-engine/core/scene";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { $audioSource, $transform } from "gamekit-engine/prefabs/component";
 import { createSystem } from "gamekit-engine/core/system";
@@ -20,7 +20,7 @@ const humAudio = createEntity("spaceship-hum", [
 ]);
 
 export const introScene = createScene({
-  id: "intro",
+  name: "intro",
   assets: [
     { src: "main-menu-backdrop.png", type: "image" },
     { src: "audio/spaceship-hum.mp3", type: "audio" },
@@ -33,10 +33,10 @@ export const introScene = createScene({
   entities: { hum: humAudio },
   systems: [
     createSystem({
-      id: "hum-fadeout",
+      name: "hum-fadeout",
       createState() {
         return {
-          audioFadeIn: animateValue(3000),
+          audioFadeIn: beginTransition(3000),
           audioFadeOut: null as Transition | null,
         };
       },
@@ -57,7 +57,7 @@ export const introScene = createScene({
       },
       react: {
         "diagnostics-complete": ({ state }) => {
-          state.audioFadeOut = animateValue(1500);
+          state.audioFadeOut = beginTransition(1500);
         },
       },
     }),

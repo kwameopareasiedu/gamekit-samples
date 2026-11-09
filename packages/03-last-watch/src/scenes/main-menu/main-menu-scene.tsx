@@ -6,7 +6,7 @@ import { cn } from "gamekit-engine/utils/helpers";
 import { introScene } from "@/scenes/intro/intro-scene.tsx";
 
 export const mainMenuScene = createScene({
-  id: "main-menu",
+  name: "main-menu",
   assets: [{ src: "main-menu-backdrop.png", type: "image" }],
   entities: {},
   systems: [],

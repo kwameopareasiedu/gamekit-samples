@@ -22,12 +22,12 @@ export const gameplayUI = createUI({
   },
   react: {
     [ShipEvent.SYSTEM_UPDATED]: ({ data }) => {
-      if (data.__id === "hull") gameplayUIState.update((state) => (state.hull = data));
-      if (data.__id === "reactor") gameplayUIState.update((state) => (state.reactor = data));
-      if (data.__id === "radiator") gameplayUIState.update((state) => (state.radiator = data));
-      if (data.__id === "thrusters") gameplayUIState.update((state) => (state.thrusters = data));
-      if (data.__id === "shield") gameplayUIState.update((state) => (state.shield = data));
-      if (data.__id === "oxygen") gameplayUIState.update((state) => (state.oxygen = data));
+      if (data.__name === "hull") gameplayUIState.update((state) => (state.hull = data));
+      if (data.__name === "reactor") gameplayUIState.update((state) => (state.reactor = data));
+      if (data.__name === "radiator") gameplayUIState.update((state) => (state.radiator = data));
+      if (data.__name === "thrusters") gameplayUIState.update((state) => (state.thrusters = data));
+      if (data.__name === "shield") gameplayUIState.update((state) => (state.shield = data));
+      if (data.__name === "oxygen") gameplayUIState.update((state) => (state.oxygen = data));
     },
   },
 });

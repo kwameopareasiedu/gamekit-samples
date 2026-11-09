@@ -4,7 +4,7 @@ import { createUI } from "gamekit-engine/core/ui";
 import { mainMenuScene } from "@/scenes/main-menu/main-menu-scene.tsx";
 
 export const openingCreditsScene = createScene({
-  id: "opening-credits",
+  name: "opening-credits",
   entities: {},
   systems: [],
   ui: createUI({

@@ -6,16 +6,19 @@ import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 
-const TILE_SIZE = 256;
+const TILE_SIZE = 1536;
 const TILE_LENGTH_X = 3;
 const TILE_LENGTH_Y = 2;
 const SPEED_MULTIPLIER = 150;
 
-const $marker = createComponentFactory("backdrop-marker", () => ({}));
+const $marker = createComponentFactory({
+  name: "backdrop-marker",
+  get: () => ({}),
+});
 
 export const backdropManager = createSystem({
-  id: "backdrop-manager",
-  componentFactories: [$marker],
+  name: "backdrop-manager",
+  deps: [$marker],
   createState() {
     return {
       speed: 0,
@@ -43,7 +46,7 @@ export const backdropManager = createSystem({
   },
   react: {
     [ShipEvent.SYSTEM_UPDATED]: ({ state, data }) => {
-      if (data.__id === "thrusters") {
+      if (data.__name === "thrusters") {
         state.speed = data.velocity;
       }
     },
