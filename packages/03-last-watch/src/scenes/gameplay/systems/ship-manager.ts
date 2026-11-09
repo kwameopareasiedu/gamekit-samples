@@ -151,6 +151,8 @@ export function createShip(config: {
   return createEntity("ship", [
     $transform({ pos: [0, -20], scale: [0.5, 0.5], hmr: true }),
     $sprite({ src: "images/ship.png", size: [933, 302], layer: 2 }),
+    $sprite({ src: "images/reactor.png", size: [303, 275], offset: [-150, 7], layer: 3 }),
+    $sprite({ id: "glow", src: "images/reactor-glow.png", size: [303, 275], offset: [-150, 7], layer: 3, opacity: 0 }),
     $sprite({ id: "shield", src: "images/shield.png", size: [1100, 419], layer: 1, opacity: 1 }),
     $sprite({ id: "eng-c", src: "images/thrust.png", size: [177, 148], offset: [-220, 0], layer: 1, opacity: 0.3 }),
     $sprite({ id: "eng-l", src: "images/thrust.png", size: [130, 109], offset: [-210, 38], layer: 1, opacity: 0.3 }),
@@ -224,6 +226,7 @@ export const shipManager = createSystem({
       const thrusters = getEntityComponent(ship, $thrusters)!;
       const shield = getEntityComponent(ship, $shield)!;
       const oxygen = getEntityComponent(ship, $oxygen)!;
+      const reactorGlowSprite = getEntityComponent(ship, $sprite, { id: "glow" })!;
       const shieldSprite = getEntityComponent(ship, $sprite, { id: "shield" })!;
       const engineCSprite = getEntityComponent(ship, $sprite, { id: "eng-c" })!;
       const engineLSprite = getEntityComponent(ship, $sprite, { id: "eng-l" })!;
@@ -248,6 +251,8 @@ export const shipManager = createSystem({
       if (reactor.heat > reactor.maxHeat && reactor.integrity > 0) {
         reactor.integrity = Math.max(0, reactor.integrity - reactor.integrityLossRate * dt);
       }
+
+      reactorGlowSprite.opacity = Math.min(1, reactor.heat / reactor.maxHeat);
 
       // Power distribution
       let availablePower = reactor.outputPower;
@@ -297,7 +302,7 @@ export const shipManager = createSystem({
           shield.strength = clamp(shield.strength + netChargingRate * dt, 0, shield.maxStrength);
 
           const strRatio = shield.strength / shield.maxStrength;
-          shieldSprite.opacity = strRatio * strRatio;
+          shieldSprite.opacity = Math.pow(strRatio, 1.5);
         } else if (sys === ShipSystem.OXYGEN) {
           if (oxygen.enabled && availablePower > 0.1) {
             const currentPower = Math.min(oxygen.maxPower, availablePower);
