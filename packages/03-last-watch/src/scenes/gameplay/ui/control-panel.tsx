@@ -1,9 +1,15 @@
 import { cn } from "gamekit-engine/utils/helpers";
-import { SVG } from "gamekit-engine/prefabs/ui";
+import { Img, SVG } from "gamekit-engine/prefabs/ui";
 import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { gameplayUIState } from "@/scenes/gameplay/ui/index.tsx";
 import { scopedState } from "gamekit-engine/core/ui";
+
+enum Display {
+  SYSTEMS = "SYS",
+  MANUAL = "EOM",
+  INFO = "INF",
+}
 
 const manualPages = [
   { label: "REACTOR", description: "Provides power to the rest of the ship", iconPath: "icons/nuclear.svg" },
@@ -26,20 +32,17 @@ interface ControlPanelProps {
 }
 
 export function ControlPanel({ class: clazz }: ControlPanelProps) {
-  const [refPage, setRefPage] = scopedState(-1);
-  const { reactor, radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
-  const reactorOverheat = reactor.heat > reactor.heatTolerance;
-  const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
-  const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
-  const radiatorFault = radiator.fault;
-  const thrustersLowPower = thrusters.currentPower < 0.75 * thrusters.powerDemand;
-  const shieldLowPower = shield.charging && shield.currentPower < 0.05 * shield.maxPower;
-  const shieldLowStrength = shield.strength / shield.maxStrength < 0.35;
-  const oxygenLowPower = oxygen.enabled && oxygen.currentPower < 0.4 * oxygen.maxPower;
-  const oxygenLowOxygen = oxygen.level / oxygen.maxLevel < 0.25;
+  const [display, setDisplay] = scopedState(Display.SYSTEMS);
+  const [manualPageIndex, setManualPageIndex] = scopedState(-1);
+  const { radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
 
-  const handleCycleRefPage = () => {
-    setRefPage(refPage + 1 >= manualPages.length ? -1 : refPage + 1);
+  const handleChangeDisplay = (disp: Display) => {
+    if (disp !== display) {
+      setDisplay(disp);
+      setManualPageIndex(0);
+    } else if (disp === Display.MANUAL) {
+      setManualPageIndex(manualPageIndex + 1 >= manualPages.length ? 0 : manualPageIndex + 1);
+    }
   };
 
   return (
@@ -51,113 +54,24 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
       )}>
       <div class="p-2 border border-[#3C5366] rounded overflow-hidden flex items-stretch gap-2">
         <Panel class="flex flex-col justify-center gap-1">
-          <button
-            class={cn(
-              "px-2 py-1 text-[9px] border border-b-3 border-gray-700 bg-[#98B9CC] rounded-t-xs text-center [writing-mode:vertical-lr] [text-orientation:upright]",
-              "active:border-b! active:translate-y-0.5 focus:ring-0 focus:outline-none",
-            )}
-            onclick={handleCycleRefPage}>
-            EOM
-          </button>
+          {Object.values(Display).map((disp) => (
+            <button
+              key={disp}
+              class={cn(
+                "px-2 py-1 text-[9px] border border-b-3 border-gray-700 bg-[#98B9CC] rounded-t-xs text-center font-mono tracking-wide",
+                "active:border-b! active:mt-0.5 focus:ring-0 focus:outline-none",
+              )}
+              onclick={() => handleChangeDisplay(disp)}>
+              {disp}
+            </button>
+          ))}
         </Panel>
 
         <Panel>
-          <div class="p-2 w-72 h-23 bg-gray-950 rounded-md overflow-hidden **:text-shadow-[0_0_50px_currentColor] **:drop-shadow-[0_0_10px_currentColor]">
-            {refPage === -1 ? (
-              <div class="space-y-1">
-                <div class="flex items-center gap-2 font-mono">
-                  <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">REACTOR</p>
-                  <SVG path="icons/nuclear.svg" class="size-3 text-lime-400" />
-                  <div class="flex-1">
-                    <Meter target={reactor.powerDemand} current={reactor.outputPower} max={reactor.maxPower} />
-                    <Meter
-                      class="**:bg-red-400 h-0.5!"
-                      target={reactor.heatTolerance}
-                      current={reactor.heat}
-                      max={reactor.maxHeat}
-                    />
-                  </div>
-                  <Warning icon="icons/overheat.svg" class="text-yellow-500" enabled={reactorOverheat} />
-                  <Warning icon="icons/nuclear.svg" class="text-red-500" enabled={reactorDamage} />
-                </div>
-
-                <div class="group flex items-center gap-2 font-mono" data-enabled={radiator.powerDemand > 0}>
-                  <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">RADIATOR</p>
-                  <SVG path="icons/fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
-                  <Meter target={radiator.powerDemand} current={radiator.currentPower} max={radiator.maxPower} />
-                  <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={radiatorLowPower} />
-                  <Warning icon="icons/danger.svg" class="text-red-500" enabled={radiatorFault} />
-                </div>
-
-                <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
-                  <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
-                  <SVG
-                    path="icons/rocket.svg"
-                    class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400"
-                  />
-                  <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
-                  <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
-                  <span class="w-3" />
-                </div>
-
-                <div class="group flex items-center gap-2 font-mono" data-enabled={shield.charging}>
-                  <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
-                  <SVG
-                    path="icons/shield.svg"
-                    class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400"
-                  />
-                  <Meter current={shield.strength} max={shield.maxStrength} />
-                  <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
-                  <Warning icon="icons/shield.svg" class="text-red-500" enabled={shieldLowStrength} />
-                </div>
-
-                <div class="group flex items-center gap-2 font-mono" data-enabled={oxygen.enabled}>
-                  <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">OXYGEN</p>
-                  <SVG
-                    path="icons/oxygen.svg"
-                    class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400"
-                  />
-                  <Meter current={oxygen.level} max={oxygen.maxLevel} />
-                  <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
-                  <Warning icon="icons/oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
-                </div>
-              </div>
-            ) : (
-              <div class="h-full flex flex-col gap-1">
-                <div class="flex items-center justify-between border-b-[0.5px]">
-                  <p class="text-[10px] leading-[initial] font-bold text-lime-400">
-                    EMERGENCY OPERATING MANUAL - REV. 04
-                  </p>
-                  <p class="text-[8px] leading-[initial] font-bold text-lime-400">
-                    {(refPage + 1).toString().padStart(2, "0")} / {manualPages.length.toString().padStart(2, "0")}
-                  </p>
-                </div>
-
-                <hr class="border-t-[0.5px] border-t-lime-400" />
-
-                <div class="flex-1 flex items-center gap-2">
-                  <SVG
-                    key={manualPages[refPage].label}
-                    path={manualPages[refPage].iconPath}
-                    class="size-6 text-lime-400"
-                  />
-
-                  <div class="flex-1">
-                    <p class="text-[10px] leading-[initial] font-bold text-lime-400">{manualPages[refPage].label}</p>
-                    <p class="text-[10px] leading-[initial] font-bold text-lime-400">
-                      {manualPages[refPage].description}
-                    </p>
-                  </div>
-                </div>
-
-                <hr class="border-t-[0.5px] border-t-lime-400" />
-
-                <p class="flex items-center text-[8px] text-lime-400 font-bold">
-                  <span class="inline-block bg-lime-400 px-1 text-black!">EOM</span>&nbsp;:{" "}
-                  {refPage < manualPages.length - 1 ? "NEXT PAGE" : "CLOSE"}
-                </p>
-              </div>
-            )}
+          <div class="p-2 w-80 h-23 bg-gray-950 rounded-md overflow-hidden **:text-shadow-[0_0_50px_currentColor] **:drop-shadow-[0_0_10px_currentColor]">
+            {display === Display.SYSTEMS && <SystemsDisplay />}
+            {display === Display.MANUAL && <EmergencyOperatingManualDisplay pageIndex={manualPageIndex} />}
+            {display === Display.INFO && <InfoDisplay />}
           </div>
         </Panel>
 
@@ -329,6 +243,134 @@ function Switch({ on, label, onChange }: SwitchProps) {
           </p>
         </div>
       </label>
+    </div>
+  );
+}
+
+function SystemsDisplay() {
+  const { reactor, radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
+  const reactorOverheat = reactor.heat > reactor.heatTolerance;
+  const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
+  const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
+  const radiatorFault = radiator.fault;
+  const thrustersLowPower = thrusters.currentPower < 0.75 * thrusters.powerDemand;
+  const shieldLowPower = shield.charging && shield.currentPower < 0.05 * shield.maxPower;
+  const shieldLowStrength = shield.strength / shield.maxStrength < 0.35;
+  const oxygenLowPower = oxygen.enabled && oxygen.currentPower < 0.4 * oxygen.maxPower;
+  const oxygenLowOxygen = oxygen.level / oxygen.maxLevel < 0.25;
+
+  return (
+    <div class="space-y-1">
+      <div class="flex items-center gap-2 font-mono">
+        <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">REACTOR</p>
+        <SVG path="icons/nuclear.svg" class="size-3 text-lime-400" />
+        <div class="flex-1">
+          <Meter class="**:bg-lime-400 h-px!" current={reactor.integrity} target={1} max={1} />
+          <Meter target={reactor.powerDemand} current={reactor.outputPower} max={reactor.maxPower} />
+          <Meter
+            class="**:bg-red-400 h-0.5!"
+            target={reactor.heatTolerance}
+            current={reactor.heat}
+            max={reactor.maxHeat}
+          />
+        </div>
+        <Warning icon="icons/overheat.svg" class="text-yellow-500" enabled={reactorOverheat} />
+        <Warning icon="icons/nuclear.svg" class="text-red-500" enabled={reactorDamage} />
+      </div>
+
+      <div class="group flex items-center gap-2 font-mono" data-enabled={radiator.powerDemand > 0}>
+        <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">RADIATOR</p>
+        <SVG path="icons/fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <Meter target={radiator.powerDemand} current={radiator.currentPower} max={radiator.maxPower} />
+        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={radiatorLowPower} />
+        <Warning icon="icons/danger.svg" class="text-red-500" enabled={radiatorFault} />
+      </div>
+
+      <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
+        <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
+        <SVG path="icons/rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
+        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
+        <span class="w-3" />
+      </div>
+
+      <div class="group flex items-center gap-2 font-mono" data-enabled={shield.charging}>
+        <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
+        <SVG path="icons/shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <Meter current={shield.strength} max={shield.maxStrength} />
+        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
+        <Warning icon="icons/shield.svg" class="text-red-500" enabled={shieldLowStrength} />
+      </div>
+
+      <div class="group flex items-center gap-2 font-mono" data-enabled={oxygen.enabled}>
+        <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">OXYGEN</p>
+        <SVG path="icons/oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <Meter current={oxygen.level} max={oxygen.maxLevel} />
+        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
+        <Warning icon="icons/oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
+      </div>
+    </div>
+  );
+}
+
+interface EmergencyOperatingManualDisplayProps {
+  pageIndex: number;
+}
+
+function EmergencyOperatingManualDisplay({ pageIndex }: EmergencyOperatingManualDisplayProps) {
+  return (
+    <div class="h-full flex flex-col gap-1">
+      <div class="flex items-center justify-between border-b-[0.5px]">
+        <p class="text-[10px] leading-[initial] font-bold text-lime-400">EMERGENCY OPERATING MANUAL - REV. 04</p>
+        <p class="text-[8px] leading-[initial] font-bold text-lime-400">
+          {(pageIndex + 1).toString().padStart(2, "0")} / {manualPages.length.toString().padStart(2, "0")}
+        </p>
+      </div>
+
+      <hr class="border-t-[0.5px] border-t-lime-400" />
+
+      <div class="flex-1 flex items-center gap-2">
+        <SVG key={manualPages[pageIndex].label} path={manualPages[pageIndex].iconPath} class="size-6 text-lime-400" />
+
+        <div class="flex-1">
+          <p class="text-[10px] leading-[initial] font-bold text-lime-400">{manualPages[pageIndex].label}</p>
+          <p class="text-[10px] leading-[initial] font-bold text-lime-400">{manualPages[pageIndex].description}</p>
+        </div>
+      </div>
+
+      <hr class="border-t-[0.5px] border-t-lime-400" />
+
+      <p class="flex items-center text-[8px] text-lime-400 font-bold">
+        <span class="inline-block bg-lime-400 px-1 text-black!">EOM</span>&nbsp;:{" "}
+        {pageIndex < manualPages.length - 1 ? "NEXT PAGE" : "RESTART"}
+      </p>
+    </div>
+  );
+}
+
+function InfoDisplay() {
+  const thrusters = gameplayUIState((state) => state.thrusters);
+  const progress = (100 * (thrusters.maxDistanceToRelay - thrusters.distanceToRelay)) / thrusters.maxDistanceToRelay;
+
+  return (
+    <div class="h-full flex flex-col gap-1">
+      <div class="flex items-center justify-between gap-4">
+        <p class="text-[10px] leading-[initial] font-bold text-lime-400">DISTANCE TO RELAY</p>
+
+        <div class="relative flex-1">
+          <div class="w-full h-px bg-lime-400 rounded-full" />
+
+          <div
+            class="absolute top-1/2 left-0 size-6"
+            style={{ left: `${progress}%`, transform: `translate(-${progress}%,-50%)` }}>
+            <Img src="images/ship-icon.png" alt="ship icon" class="size-full object-contain" />
+          </div>
+        </div>
+      </div>
+
+      <div class="size-24">
+        <Img src="images/ship-outline.png" alt="ship outline" class="size-full object-contain" />
+      </div>
     </div>
   );
 }

@@ -92,6 +92,10 @@ export const $thrusters = createComponentFactory({
     maxVelocity: args.maxVelocity,
     /* Current velocity (currentPower / maxPower * maxVelocity) */
     velocity: 0.2 * args.maxVelocity,
+    /* Max distance to relay (*10^6) */
+    maxDistanceToRelay: 150,
+    /* Current distance to relay (*10^6) */
+    distanceToRelay: 150,
   }),
 });
 
@@ -243,12 +247,12 @@ export const shipManager = createSystem({
       reactor.heatingRate = (reactor.outputPower / reactor.maxPower) * reactor.maxHeatingRate;
 
       const effectiveHeatingRate = reactor.heatingRate - radiator.coolingRate;
-      reactor.heat = Math.max(0, reactor.heat + effectiveHeatingRate * dt);
+      reactor.heat = clamp(reactor.heat + effectiveHeatingRate * dt, 0, reactor.maxHeat);
 
       const excessHeat = Math.max(0, reactor.heat - reactor.heatTolerance);
       reactor.efficiency = Math.max(0, 1 - excessHeat / reactor.maxHeat);
 
-      if (reactor.heat > reactor.maxHeat && reactor.integrity > 0) {
+      if (reactor.heat >= reactor.maxHeat && reactor.integrity > 0) {
         reactor.integrity = Math.max(0, reactor.integrity - reactor.integrityLossRate * dt);
       }
 
@@ -276,6 +280,7 @@ export const shipManager = createSystem({
           const currentPower = Math.min(thrusters.powerDemand, availablePower);
           thrusters.currentPower = lerp(thrusters.currentPower, currentPower, 0.5 * dt);
           thrusters.velocity = (thrusters.currentPower / thrusters.maxPower) * thrusters.maxVelocity;
+          thrusters.distanceToRelay = Math.max(0, thrusters.distanceToRelay - thrusters.velocity * dt);
 
           const powRatio = thrusters.currentPower / thrusters.maxPower;
           engineCSprite.opacity = powRatio * powRatio;

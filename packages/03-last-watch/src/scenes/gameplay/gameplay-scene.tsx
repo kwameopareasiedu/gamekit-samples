@@ -7,6 +7,8 @@ export const gameplayScene = createScene({
   name: "gameplay",
   assets: [
     { src: "images/ship.png", type: "image" },
+    { src: "images/ship-icon.png", type: "image" },
+    { src: "images/ship-outline.png", type: "image" },
     { src: "images/shield.png", type: "image" },
     { src: "images/thrust.png", type: "image" },
     { src: "images/reactor.png", type: "image" },
