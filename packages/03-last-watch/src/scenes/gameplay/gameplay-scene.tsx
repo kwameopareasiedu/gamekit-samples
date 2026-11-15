@@ -1,5 +1,6 @@
 import { createScene } from "gamekit-engine/core/scene";
 import { createShip, shipConfigs, shipManager } from "@/scenes/gameplay/systems/ship-manager.ts";
+import { hazardManager, hazardScheduler } from "@/scenes/gameplay/systems/hazard-managers.ts";
 import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { gameplayUI } from "@/scenes/gameplay/ui";
 
@@ -16,6 +17,6 @@ export const gameplayScene = createScene({
     { src: "images/nebula.png", type: "image" },
   ],
   entities: { ship: createShip(shipConfigs.standard) },
-  systems: [backdropManager, shipManager],
+  systems: [backdropManager, shipManager, hazardScheduler, hazardManager],
   ui: gameplayUI,
 });

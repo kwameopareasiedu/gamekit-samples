@@ -35,6 +35,16 @@ html {
     overflow: visible;
     filter: none;
   }
+
+  .no-scrollbar {
+    overflow: auto;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
+  }
 }
 
 @font-face {

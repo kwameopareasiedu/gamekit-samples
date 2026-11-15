@@ -10,6 +10,8 @@ import {
   ShipEvent,
 } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { EffectsOverlay } from "@/scenes/gameplay/ui/effects-overlay.tsx";
+import { getEntityComponent } from "gamekit-engine/core/entity";
+import { Hazard, HazardEvent } from "@/scenes/gameplay/systems/hazard-managers.ts";
 
 export const gameplayUI = createUI({
   get() {
@@ -21,13 +23,23 @@ export const gameplayUI = createUI({
     );
   },
   react: {
-    [ShipEvent.SYSTEM_UPDATED]: ({ data }) => {
-      if (data.__name === "hull") gameplayUIState.update((state) => (state.hull = data));
-      if (data.__name === "reactor") gameplayUIState.update((state) => (state.reactor = data));
-      if (data.__name === "radiator") gameplayUIState.update((state) => (state.radiator = data));
-      if (data.__name === "thrusters") gameplayUIState.update((state) => (state.thrusters = data));
-      if (data.__name === "shield") gameplayUIState.update((state) => (state.shield = data));
-      if (data.__name === "oxygen") gameplayUIState.update((state) => (state.oxygen = data));
+    [ShipEvent.UPDATED]: ({ data: ship }) => {
+      const hull = getEntityComponent(ship, $hull)!;
+      const reactor = getEntityComponent(ship, $reactor)!;
+      const radiator = getEntityComponent(ship, $radiator)!;
+      const thrusters = getEntityComponent(ship, $thrusters)!;
+      const shield = getEntityComponent(ship, $shield)!;
+      const oxygen = getEntityComponent(ship, $oxygen)!;
+
+      gameplayUIState.update((state) => (state.hull = hull));
+      gameplayUIState.update((state) => (state.reactor = reactor));
+      gameplayUIState.update((state) => (state.radiator = radiator));
+      gameplayUIState.update((state) => (state.thrusters = thrusters));
+      gameplayUIState.update((state) => (state.shield = shield));
+      gameplayUIState.update((state) => (state.oxygen = oxygen));
+    },
+    [HazardEvent.SET]: ({ data: hazards }) => {
+      gameplayUIState.update((state) => (state.hazards = hazards));
     },
   },
 });
@@ -39,13 +51,15 @@ export const gameplayUIState = sharedState<{
   thrusters: ReturnType<typeof $thrusters>;
   shield: ReturnType<typeof $shield>;
   oxygen: ReturnType<typeof $oxygen>;
+  hazards: Hazard[];
 }>("gameplay", () => ({
   metrics: {
     currentDistance: 0,
     targetDistance: 0,
   },
   hull: {
-    integrity: 0,
+    strength: 0,
+    maxStrength: 0,
   },
   reactor: {
     integrity: 0,
@@ -59,6 +73,7 @@ export const gameplayUIState = sharedState<{
     maxHeat: 0,
     heat: 0,
     efficiency: 0,
+    heatingRateMultiplier: 0,
   },
   radiator: {
     maxPower: 0,
@@ -67,7 +82,7 @@ export const gameplayUIState = sharedState<{
     maxCoolingRate: 0,
     coolingRate: 0,
     efficiency: 0,
-    fault: false,
+    coolingRateMultiplier: 0,
   },
   thrusters: {
     maxPower: 0,
@@ -75,6 +90,8 @@ export const gameplayUIState = sharedState<{
     currentPower: 0,
     maxVelocity: 0,
     velocity: 0,
+    maxDistanceToRelay: 0,
+    distanceToRelay: 0,
   },
   shield: {
     maxPower: 0,
@@ -85,6 +102,7 @@ export const gameplayUIState = sharedState<{
     maxChargeRate: 0,
     chargeRate: 0,
     dischargeRate: 0,
+    dischargeRateMultiplier: 0,
   },
   oxygen: {
     maxPower: 0,
@@ -95,6 +113,8 @@ export const gameplayUIState = sharedState<{
     maxLevel: 0,
     level: 0,
     minConsumptionRate: 0,
+    maxConsumptionRate: 0,
     consumptionRate: 0,
   },
+  hazards: [],
 }));

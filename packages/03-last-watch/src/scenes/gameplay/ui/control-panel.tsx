@@ -35,6 +35,10 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
   const [display, setDisplay] = scopedState(Display.SYSTEMS);
   const [manualPageIndex, setManualPageIndex] = scopedState(-1);
   const { radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
+  const meteoriteImpact = gameplayUIState((state) => state.hazards.find(hz => hz.type === "meteorite"));
+  const solarFlare = gameplayUIState((state) => state.hazards.find(hz => hz.type === "solar-flare"));
+  const radiatorFault = gameplayUIState((state) => state.hazards.find(hz => hz.type === "radiator-fault"));
+  const dustCloud = gameplayUIState((state) => state.hazards.find(hz => hz.type === "dust-cloud"));
 
   const handleChangeDisplay = (disp: Display) => {
     if (disp !== display) {
@@ -54,21 +58,28 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
       )}>
       <div class="p-2 border border-[#3C5366] rounded overflow-hidden flex items-stretch gap-2">
         <Panel class="flex flex-col justify-center gap-1">
-          {Object.values(Display).map((disp) => (
+          <HazardIndicator label="METEOR IMPACT" enabled={!!meteoriteImpact} />
+          <HazardIndicator label="SOLAR FLARE" enabled={!!solarFlare} />
+          <HazardIndicator label="RADIATOR FAULT" enabled={!!radiatorFault} />
+          <HazardIndicator label="DUST CLOUD" enabled={!!dustCloud} />
+        </Panel>
+
+        <Panel class="flex flex-col justify-center gap-1">
+          {Object.values(Display).map((display) => (
             <button
-              key={disp}
+              key={display}
               class={cn(
                 "px-2 py-1 text-[9px] border border-b-3 border-gray-700 bg-[#98B9CC] rounded-t-xs text-center font-mono tracking-wide",
                 "active:border-b! active:mt-0.5 focus:ring-0 focus:outline-none",
               )}
-              onclick={() => handleChangeDisplay(disp)}>
-              {disp}
+              onclick={() => handleChangeDisplay(display)}>
+              {display}
             </button>
           ))}
         </Panel>
 
         <Panel>
-          <div class="p-2 w-80 h-23 bg-gray-950 rounded-md overflow-hidden **:text-shadow-[0_0_50px_currentColor] **:drop-shadow-[0_0_10px_currentColor]">
+          <div class="p-2 w-80 h-28 bg-gray-950 rounded-md overflow-hidden **:text-shadow-[0_0_50px_currentColor] **:drop-shadow-[0_0_10px_currentColor]">
             {display === Display.SYSTEMS && <SystemsDisplay />}
             {display === Display.MANUAL && <EmergencyOperatingManualDisplay pageIndex={manualPageIndex} />}
             {display === Display.INFO && <InfoDisplay />}
@@ -145,18 +156,41 @@ function Meter({ class: clazz, target = 0, current, max }: MeterProps) {
   );
 }
 
-interface WarningProps {
+interface WarningIndicatorProps {
   icon: string;
   enabled?: boolean;
   class?: string;
 }
 
-function Warning({ icon, enabled, class: clazz }: WarningProps) {
+function WarningIndicator({ icon, enabled, class: clazz }: WarningIndicatorProps) {
   return (
     <SVG
       path={icon}
       class={cn("size-3 grayscale opacity-15", clazz, enabled && "[--animation-duration:5s] animate-blink")}
     />
+  );
+}
+
+interface HazardIndicatorProps {
+  label: string;
+  enabled?: boolean;
+}
+
+function HazardIndicator({ label, enabled }: HazardIndicatorProps) {
+  return (
+    <div class="flex gap-2 items-center">
+      <div class="relative size-4 mx-auto rounded-full border-2 border-black grid place-items-center">
+        <div class="size-full rounded-full bg-red-900" />
+
+        {enabled && (
+          <div class="absolute top-0 left-0 z-1 size-full rounded-full bg-rose-500! shadow-[0_0_10px_#f00,0_0_10px_#f00] animate-blink" />
+        )}
+      </div>
+
+      <p class="text-[7px] inline-block px-1 py-0.75 bg-black text-white tracking-widest font-semibold whitespace-nowrap flex-1 rounded-xs">
+        {label}
+      </p>
+    </div>
   );
 }
 
@@ -248,11 +282,13 @@ function Switch({ on, label, onChange }: SwitchProps) {
 }
 
 function SystemsDisplay() {
-  const { reactor, radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
+  const { hull, reactor, radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
+  const hullLowStrength = hull.strength / hull.maxStrength < 0.5;
+  const hullCriticalStrength = hull.strength / hull.maxStrength < 0.2;
   const reactorOverheat = reactor.heat > reactor.heatTolerance;
   const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
   const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
-  const radiatorFault = radiator.fault;
+  const radiatorFault = radiator.coolingRateMultiplier < 1;
   const thrustersLowPower = thrusters.currentPower < 0.75 * thrusters.powerDemand;
   const shieldLowPower = shield.charging && shield.currentPower < 0.05 * shield.maxPower;
   const shieldLowStrength = shield.strength / shield.maxStrength < 0.35;
@@ -260,11 +296,19 @@ function SystemsDisplay() {
   const oxygenLowOxygen = oxygen.level / oxygen.maxLevel < 0.25;
 
   return (
-    <div class="space-y-1">
+    <div class="h-full flex flex-col justify-between">
+      <div class="flex items-center gap-2 font-mono">
+        <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">HULL</p>
+        <SVG path="icons/nuclear.svg" class="size-3 text-lime-400" />
+        <Meter target={hull.maxStrength} current={hull.strength} max={hull.maxStrength} />
+        <WarningIndicator icon="icons/danger.svg" class="text-yellow-500" enabled={hullLowStrength} />
+        <WarningIndicator icon="icons/danger.svg" class="text-red-500" enabled={hullCriticalStrength} />
+      </div>
+
       <div class="flex items-center gap-2 font-mono">
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">REACTOR</p>
         <SVG path="icons/nuclear.svg" class="size-3 text-lime-400" />
-        <div class="flex-1">
+        <div class="flex-1 drop-shadow-none!">
           <Meter class="**:bg-lime-400 h-px!" current={reactor.integrity} target={1} max={1} />
           <Meter target={reactor.powerDemand} current={reactor.outputPower} max={reactor.maxPower} />
           <Meter
@@ -274,23 +318,31 @@ function SystemsDisplay() {
             max={reactor.maxHeat}
           />
         </div>
-        <Warning icon="icons/overheat.svg" class="text-yellow-500" enabled={reactorOverheat} />
-        <Warning icon="icons/nuclear.svg" class="text-red-500" enabled={reactorDamage} />
+        <WarningIndicator icon="icons/overheat.svg" class="text-yellow-500" enabled={reactorOverheat} />
+        <WarningIndicator icon="icons/nuclear.svg" class="text-red-500" enabled={reactorDamage} />
       </div>
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={radiator.powerDemand > 0}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">RADIATOR</p>
         <SVG path="icons/fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
-        <Meter target={radiator.powerDemand} current={radiator.currentPower} max={radiator.maxPower} />
-        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={radiatorLowPower} />
-        <Warning icon="icons/danger.svg" class="text-red-500" enabled={radiatorFault} />
+        <div class="flex-1 drop-shadow-none!">
+          <Meter target={radiator.powerDemand} current={radiator.currentPower} max={radiator.maxPower} />
+          <Meter
+            class="**:bg-cyan-400! h-px!"
+            current={radiator.coolingRate}
+            target={radiator.maxCoolingRate}
+            max={radiator.maxCoolingRate}
+          />
+        </div>
+        <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={radiatorLowPower} />
+        <WarningIndicator icon="icons/danger.svg" class="text-red-500" enabled={radiatorFault} />
       </div>
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
         <SVG path="icons/rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
-        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
+        <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
         <span class="w-3" />
       </div>
 
@@ -298,16 +350,16 @@ function SystemsDisplay() {
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
         <SVG path="icons/shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <Meter current={shield.strength} max={shield.maxStrength} />
-        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
-        <Warning icon="icons/shield.svg" class="text-red-500" enabled={shieldLowStrength} />
+        <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
+        <WarningIndicator icon="icons/shield.svg" class="text-red-500" enabled={shieldLowStrength} />
       </div>
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={oxygen.enabled}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">OXYGEN</p>
         <SVG path="icons/oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <Meter current={oxygen.level} max={oxygen.maxLevel} />
-        <Warning icon="icons/voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
-        <Warning icon="icons/oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
+        <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
+        <WarningIndicator icon="icons/oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
       </div>
     </div>
   );
@@ -319,7 +371,7 @@ interface EmergencyOperatingManualDisplayProps {
 
 function EmergencyOperatingManualDisplay({ pageIndex }: EmergencyOperatingManualDisplayProps) {
   return (
-    <div class="h-full flex flex-col gap-1">
+    <div class="h-full flex flex-col gap-2">
       <div class="flex items-center justify-between border-b-[0.5px]">
         <p class="text-[10px] leading-[initial] font-bold text-lime-400">EMERGENCY OPERATING MANUAL - REV. 04</p>
         <p class="text-[8px] leading-[initial] font-bold text-lime-400">
@@ -353,9 +405,9 @@ function InfoDisplay() {
   const progress = (100 * (thrusters.maxDistanceToRelay - thrusters.distanceToRelay)) / thrusters.maxDistanceToRelay;
 
   return (
-    <div class="h-full flex flex-col gap-1">
-      <div class="flex items-center justify-between gap-4">
-        <p class="text-[10px] leading-[initial] font-bold text-lime-400">DISTANCE TO RELAY</p>
+    <div class="h-full flex flex-col gap-1.5">
+      <div class="flex items-center justify-between gap-2">
+        <p class="text-[10px] leading-[initial] font-bold text-lime-400">DIST. TO RELAY</p>
 
         <div class="relative flex-1">
           <div class="w-full h-px bg-lime-400 rounded-full" />
@@ -366,10 +418,46 @@ function InfoDisplay() {
             <Img src="images/ship-icon.png" alt="ship icon" class="size-full object-contain" />
           </div>
         </div>
+
+        <p class="text-[10px] leading-[initial] text-lime-400 font-mono font-bold">
+          {thrusters.distanceToRelay.toFixed(1).padStart(5, "0")}AU ({progress.toFixed(0)}%)
+        </p>
       </div>
 
-      <div class="size-24">
-        <Img src="images/ship-outline.png" alt="ship outline" class="size-full object-contain" />
+      <div class="flex-1 flex gap-2 overflow-hidden">
+        <div class="w-24">
+          <Img src="images/ship-outline.png" alt="ship outline" class="size-full object-contain" />
+        </div>
+
+        <div class="flex-4 space-y-0.5">
+          <p class="text-[10px] leading-[initial] font-bold text-lime-400">WARNINGS</p>
+
+          <p
+            class="text-[8px] leading-none py-0.5 text-center font-bold data-[active=false]:bg-gray-800/50 data-[active=true]:bg-yellow-400 data-[active=true]:animate-blink"
+            data-active={false}>
+            SOLAR FLARE
+          </p>
+
+          <p
+            class="text-[8px] leading-none py-0.5 text-center font-bold data-[active=false]:bg-gray-800/50 data-[active=true]:bg-yellow-400 data-[active=true]:animate-blink"
+            data-active={false}>
+            RADIATOR FAULT
+          </p>
+
+          <p
+            class="text-[8px] leading-none py-0.5 text-center font-bold data-[active=false]:bg-gray-800/50 data-[active=true]:bg-yellow-400 data-[active=true]:animate-blink"
+            data-active={false}>
+            HULL BREACH
+          </p>
+        </div>
+
+        <div class="flex-6 flex flex-col gap-1">
+          <p class="text-[10px] leading-[initial] font-bold text-lime-400">EVENT LOG</p>
+
+          <div class="flex-1 overflow-auto no-scrollbar">
+            <p class="text-[10px] leading-none italic text-lime-400">(None)</p>
+          </div>
+        </div>
       </div>
     </div>
   );

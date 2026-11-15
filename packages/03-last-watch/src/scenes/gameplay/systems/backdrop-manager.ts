@@ -4,7 +4,7 @@ import { addEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
-import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
+import { $thrusters, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 
 const TILE_SIZE = 1536;
 const TILE_LENGTH_X = 3;
@@ -45,10 +45,9 @@ export const backdropManager = createSystem({
     }
   },
   react: {
-    [ShipEvent.SYSTEM_UPDATED]: ({ state, data }) => {
-      if (data.__name === "thrusters") {
-        state.speed = data.velocity;
-      }
+    [ShipEvent.UPDATED]: ({ state, data: ship }) => {
+      const thrusters = getEntityComponent(ship, $thrusters)!;
+      state.speed = thrusters.velocity;
     },
   },
 });
