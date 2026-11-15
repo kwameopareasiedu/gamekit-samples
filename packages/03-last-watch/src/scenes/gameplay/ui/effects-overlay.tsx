@@ -1,4 +1,4 @@
-import { gameplayUIState } from "@/scenes/gameplay/ui/index.tsx";
+import { gameplayUIState } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 
 const lowO2Percent = 0.15;
 
@@ -18,7 +18,7 @@ export function EffectsOverlay() {
         }}
       />
 
-      <div class="fixed top-0 left-0 w-screen h-screen z-100 animate-[fade-out_5s_1s_forwards] bg-black pointer-events-none" />
+      <div class="fixed top-0 left-0 size-full z-5 animate-[fade-out_5s_1s_forwards] bg-black pointer-events-none" />
     </>
   );
 }

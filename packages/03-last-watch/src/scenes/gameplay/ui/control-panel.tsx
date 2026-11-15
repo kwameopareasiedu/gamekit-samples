@@ -2,7 +2,7 @@ import { cn } from "gamekit-engine/utils/helpers";
 import { Img, SVG } from "gamekit-engine/prefabs/ui";
 import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
-import { gameplayUIState } from "@/scenes/gameplay/ui/index.tsx";
+import { gameplayUIState } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { scopedState } from "gamekit-engine/core/ui";
 
 enum Display {
@@ -27,18 +27,14 @@ const manualPages = [
   { label: "OXYGEN", description: "Replenishes oxygen for crew aboard the ship", iconPath: "icons/oxygen.svg" },
 ];
 
-interface ControlPanelProps {
-  class?: string;
-}
-
-export function ControlPanel({ class: clazz }: ControlPanelProps) {
+export function ControlPanel() {
   const [display, setDisplay] = scopedState(Display.SYSTEMS);
   const [manualPageIndex, setManualPageIndex] = scopedState(-1);
   const { radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
-  const meteoriteImpact = gameplayUIState((state) => state.hazards.find(hz => hz.type === "meteorite"));
-  const solarFlare = gameplayUIState((state) => state.hazards.find(hz => hz.type === "solar-flare"));
-  const radiatorFault = gameplayUIState((state) => state.hazards.find(hz => hz.type === "radiator-fault"));
-  const dustCloud = gameplayUIState((state) => state.hazards.find(hz => hz.type === "dust-cloud"));
+  const hazardIsMeteoriteImpact = gameplayUIState((state) => state.hazard?.type === "meteorite-impact");
+  const hazardIsSolarFlare = gameplayUIState((state) => state.hazard?.type === "solar-flare");
+  const hazardIsRadiatorFault = gameplayUIState((state) => state.hazard?.type === "radiator-fault");
+  const hazardIsDustCloud = gameplayUIState((state) => state.hazard?.type === "dust-cloud");
 
   const handleChangeDisplay = (disp: Display) => {
     if (disp !== display) {
@@ -52,16 +48,15 @@ export function ControlPanel({ class: clazz }: ControlPanelProps) {
   return (
     <div
       class={cn(
-        "inline-block p-2 bg-linear-to-br from-[#587184] to-[#2d3b45] rounded overflow-hidden",
+        "fixed -bottom-1 left-1/2 -translate-x-1/2 inline-block p-2 bg-linear-to-br from-[#587184] to-[#2d3b45] rounded overflow-hidden",
         "border border-t-[#8193a0] border-l-[#8193a0] border-r-[#35494B] border-b-[#35494B]",
-        clazz,
       )}>
       <div class="p-2 border border-[#3C5366] rounded overflow-hidden flex items-stretch gap-2">
         <Panel class="flex flex-col justify-center gap-1">
-          <HazardIndicator label="METEOR IMPACT" enabled={!!meteoriteImpact} />
-          <HazardIndicator label="SOLAR FLARE" enabled={!!solarFlare} />
-          <HazardIndicator label="RADIATOR FAULT" enabled={!!radiatorFault} />
-          <HazardIndicator label="DUST CLOUD" enabled={!!dustCloud} />
+          <HazardIndicator label="METEOR IMPACT" enabled={hazardIsMeteoriteImpact} />
+          <HazardIndicator label="SOLAR FLARE" enabled={hazardIsSolarFlare} />
+          <HazardIndicator label="RADIATOR FAULT" enabled={hazardIsRadiatorFault} />
+          <HazardIndicator label="DUST CLOUD" enabled={hazardIsDustCloud} />
         </Panel>
 
         <Panel class="flex flex-col justify-center gap-1">
@@ -178,7 +173,7 @@ interface HazardIndicatorProps {
 
 function HazardIndicator({ label, enabled }: HazardIndicatorProps) {
   return (
-    <div class="flex gap-2 items-center">
+    <div class="flex gap-1 items-center">
       <div class="relative size-4 mx-auto rounded-full border-2 border-black grid place-items-center">
         <div class="size-full rounded-full bg-red-900" />
 
@@ -187,7 +182,7 @@ function HazardIndicator({ label, enabled }: HazardIndicatorProps) {
         )}
       </div>
 
-      <p class="text-[7px] inline-block px-1 py-0.75 bg-black text-white tracking-widest font-semibold whitespace-nowrap flex-1 rounded-xs">
+      <p class="text-[7px] inline-block px-1 py-0.75 bg-black text-white tracking-widest font-semibold whitespace-nowrap flex-1 rounded-xs pointer-events-none">
         {label}
       </p>
     </div>

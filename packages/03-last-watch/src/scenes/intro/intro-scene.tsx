@@ -3,7 +3,7 @@ import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { $audioSource, $transform } from "gamekit-engine/prefabs/component";
 import { createSystem } from "gamekit-engine/core/system";
 import { getTransitionState, getTransitionValue, Transition } from "gamekit-engine/utils/transition";
-import { introUI } from "@/scenes/intro/ui";
+import { introUI } from "@/scenes/intro/ui/intro-ui.tsx";
 import { configurePlayback } from "gamekit-engine/core/audio";
 
 const humAudio = createEntity("spaceship-hum", [

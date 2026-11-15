@@ -2,21 +2,23 @@ import { createScene } from "gamekit-engine/core/scene";
 import { createShip, shipConfigs, shipManager } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { hazardManager, hazardScheduler } from "@/scenes/gameplay/systems/hazard-managers.ts";
 import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
-import { gameplayUI } from "@/scenes/gameplay/ui";
+import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 
-export const gameplayScene = createScene({
-  name: "gameplay",
-  assets: [
-    { src: "images/ship.png", type: "image" },
-    { src: "images/ship-icon.png", type: "image" },
-    { src: "images/ship-outline.png", type: "image" },
-    { src: "images/shield.png", type: "image" },
-    { src: "images/thrust.png", type: "image" },
-    { src: "images/reactor.png", type: "image" },
-    { src: "images/reactor-glow.png", type: "image" },
-    { src: "images/nebula.png", type: "image" },
-  ],
-  entities: { ship: createShip(shipConfigs.standard) },
-  systems: [backdropManager, shipManager, hazardScheduler, hazardManager],
-  ui: gameplayUI,
-});
+export function createGameplayScene() {
+  return createScene({
+    name: "gameplay",
+    assets: [
+      { src: "images/ship.png", type: "image" },
+      { src: "images/ship-icon.png", type: "image" },
+      { src: "images/ship-outline.png", type: "image" },
+      { src: "images/shield.png", type: "image" },
+      { src: "images/thrust.png", type: "image" },
+      { src: "images/reactor.png", type: "image" },
+      { src: "images/reactor-glow.png", type: "image" },
+      { src: "images/nebula.png", type: "image" },
+    ],
+    entities: { ship: createShip(shipConfigs.standard) },
+    systems: [backdropManager, shipManager, hazardScheduler, hazardManager],
+    ui: gameplayUI,
+  });
+}

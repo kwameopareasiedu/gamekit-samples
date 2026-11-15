@@ -1,21 +1,30 @@
 import { createSystem } from "gamekit-engine/core/system";
-import { $hull, $radiator, $reactor, $shield, $thrusters, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
+import {
+  $hazards,
+  $hull,
+  $radiator,
+  $reactor,
+  $shield,
+  $thrusters,
+  FailReason,
+  ShipEvent,
+} from "@/scenes/gameplay/systems/ship-manager.ts";
 import { Entity, getEntityComponent } from "gamekit-engine/core/entity";
 import { debug, getTimeDelta } from "gamekit-engine/utils/helpers";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { randFloat } from "gamekit-engine/utils/math";
 
-export enum HazardEvent {
-  SET = "SET-HAZARD",
-}
-
 export interface Hazard {
-  type: "meteorite" | "solar-flare" | "radiator-fault" | "dust-cloud";
+  type: "meteorite-impact" | "solar-flare" | "radiator-fault" | "dust-cloud";
   active: boolean;
   delay: number;
   onstart?: (ship: Entity) => void;
   onupdate?: (ship: Entity) => void;
   onend?: (ship: Entity) => void;
+}
+
+export enum HazardEvent {
+  HAZARD_SELECTED = "HAZARD_SELECTED",
 }
 
 export const hazardScheduler = createSystem({
@@ -32,6 +41,7 @@ export const hazardScheduler = createSystem({
       const reactor = getEntityComponent(state.ship, $reactor)!;
       const radiator = getEntityComponent(state.ship, $radiator)!;
       const shield = getEntityComponent(state.ship, $shield)!;
+      const config = getEntityComponent(state.ship, $hazards)!;
 
       const hullCondition = categorize(hull.strength, [
         ["critical", 0],
@@ -50,61 +60,72 @@ export const hazardScheduler = createSystem({
         ["faulty", 1],
       ]);
 
-      const shieldCondition = categorize(shield.strength, [
-        ["depleted", 0],
-        ["weak", 0.01 * shield.maxStrength],
-        ["strong", 0.35 * shield.maxStrength],
-      ]);
+      const weights = { ...config.weights };
 
-      const eligibleHazardTypes: Hazard["type"][] = [];
-
-      // TODO: Eligibility dependent should be based on ship config
-      if (radiatorCondition === "normal" && (reactorCondition === "stable" || reactorCondition === "strained")) {
-        eligibleHazardTypes.push("radiator-fault");
+      // If radiator is faulty, prevent another fault eligibility
+      if (radiatorCondition === "faulty") {
+        weights.none += weights["radiator-fault"];
+        weights["radiator-fault"] = 0;
       }
 
-      if (shieldCondition === "strong" || (shieldCondition === "weak" && hullCondition === "strong")) {
-        eligibleHazardTypes.push("meteorite");
-        eligibleHazardTypes.push("solar-flare");
+      // If hull is critical, reduce probability of meteorite impact
+      if (hullCondition === "critical") {
+        const weightReduction = weights["meteorite-impact"] * (1 - config.crits.hull);
+        weights["meteorite-impact"] -= weightReduction;
+        weights.none += weightReduction;
       }
 
-      if (shieldCondition === "strong" || shieldCondition === "weak") {
-        eligibleHazardTypes.push("dust-cloud");
+      // If reactor is critical, reduce probability of solar flare
+      if (reactorCondition === "critical") {
+        const weightReduction = weights["solar-flare"] * (1 - config.crits.reactor);
+        weights["solar-flare"] -= weightReduction;
+        weights.none += weightReduction;
       }
 
-      debug("Eligible hazards", eligibleHazardTypes);
+      // Select a random threshold and stack up the hazard weights,
+      // selecting the first one which causes cumulative to exceed the threshold
+      const selectThreshold = randFloat(0, 1);
+      const weightEntries = Object.entries(weights);
+      let cumulativeWeight = 0;
+      let hazardType: Hazard["type"] | null = null;
+      let hazard: Hazard | null = null;
 
-      const selectedHazardTypes: Hazard["type"][] = [];
+      for (const [type, weight] of weightEntries) {
+        cumulativeWeight += weight;
 
-      for (const type of eligibleHazardTypes) {
-        if (type === "meteorite" && randFloat(0, 1) < 0.38) selectedHazardTypes.push(type);
-        if (type === "solar-flare" && randFloat(0, 1) < 0.27) selectedHazardTypes.push(type);
-        if (type === "radiator-fault" && randFloat(0, 1) < 0.35) selectedHazardTypes.push(type);
-        if (type === "dust-cloud" && randFloat(0, 1) < 0.23) selectedHazardTypes.push(type);
+        if (cumulativeWeight >= selectThreshold) {
+          hazardType = type === "none" ? null : (type as Hazard["type"]);
+          debug(`${type} - ${cumulativeWeight.toFixed(2)}/${selectThreshold.toFixed(2)}`);
+          break;
+        }
       }
 
-      debug("Selected hazards", selectedHazardTypes);
-
-      const hazards: Hazard[] = [];
-
-      for (const type of selectedHazardTypes) {
-        if (type === "meteorite") hazards.push(createMeteoriteHazard(0.45 * shield.maxStrength));
-        if (type === "solar-flare") hazards.push(createSolarFlareHazard(3.5));
-        if (type === "radiator-fault") hazards.push(createRadiatorFaultHazard());
-        if (type === "dust-cloud") hazards.push(createDustCloudHazard(0.075 * shield.maxStrength));
+      if (hazardType) {
+        hazard = (() => {
+          switch (hazardType) {
+            case "meteorite-impact":
+              return createMeteoriteHazard(0.45 * shield.maxStrength);
+            case "solar-flare":
+              return createSolarFlareHazard(3.5);
+            case "radiator-fault":
+              return createRadiatorFaultHazard();
+            case "dust-cloud":
+              return createDustCloudHazard(0.075 * shield.maxStrength);
+          }
+        })();
       }
 
-      emitEvent(HazardEvent.SET, hazards);
+      emitEvent(HazardEvent.HAZARD_SELECTED, hazard);
     }
   },
   react: {
     [ShipEvent.UPDATED]: ({ state, data: ship }) => {
       state.ship = ship;
     },
-    [ShipEvent.OXYGEN_DEPLETED]: ({ state }) => {
+    [FailReason.OXYGEN_DEPLETED]: ({ state }) => {
       state.ship = null;
     },
-    [ShipEvent.HULL_DESTROYED]: ({ state }) => {
+    [FailReason.HULL_DESTROYED]: ({ state }) => {
       state.ship = null;
     },
   },
@@ -115,23 +136,24 @@ export const hazardManager = createSystem({
   createState() {
     return {
       ship: null as Entity | null,
-      hazards: [] as Hazard[],
+      hazard: null as Hazard | null,
     };
   },
   update({ state }) {
     if (state.ship) {
       const dt = getTimeDelta();
+      const activeHazard = state.hazard;
 
-      for (const hz of state.hazards) {
-        if (hz.delay > 0) {
-          hz.delay = Math.max(0, hz.delay - dt);
-        } else if (!hz.active) {
-          hz.active = true;
-          hz.onstart?.(state.ship);
+      if (activeHazard) {
+        if (activeHazard.delay > 0) {
+          activeHazard.delay = Math.max(0, activeHazard.delay - dt);
+        } else if (!activeHazard.active) {
+          activeHazard.active = true;
+          activeHazard.onstart?.(state.ship);
         }
 
-        if (hz.active){
-          hz.onupdate?.(state.ship);
+        if (activeHazard.active) {
+          activeHazard.onupdate?.(state.ship);
         }
       }
     }
@@ -140,17 +162,17 @@ export const hazardManager = createSystem({
     [ShipEvent.UPDATED]: ({ state, data: ship }) => {
       state.ship = ship;
     },
-    [ShipEvent.OXYGEN_DEPLETED]: ({ state }) => {
-      for (const hz of state.hazards) hz.onend?.(state.ship!);
+    [FailReason.OXYGEN_DEPLETED]: ({ state }) => {
+      state.hazard?.onend?.(state.ship!);
       state.ship = null;
     },
-    [ShipEvent.HULL_DESTROYED]: ({ state }) => {
-      for (const hz of state.hazards) hz.onend?.(state.ship!);
+    [FailReason.HULL_DESTROYED]: ({ state }) => {
+      state.hazard?.onend?.(state.ship!);
       state.ship = null;
     },
-    [HazardEvent.SET]: ({ state, data: hazards }) => {
-      for (const hz of state.hazards) hz.onend?.(state.ship!);
-      state.hazards = hazards;
+    [HazardEvent.HAZARD_SELECTED]: ({ state, data: hazard }) => {
+      state.hazard?.onend?.(state.ship!);
+      state.hazard = hazard;
     },
   },
 });
@@ -163,7 +185,7 @@ function categorize<const T extends [string, number]>(value: number, categories:
 
 function createMeteoriteHazard(damage: number) {
   return {
-    type: "meteorite",
+    type: "meteorite-impact",
     active: false,
     delay: 5,
     onstart(ship) {

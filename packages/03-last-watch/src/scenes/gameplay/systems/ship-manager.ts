@@ -5,6 +5,12 @@ import { createSystem } from "gamekit-engine/core/system";
 import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
+import { Hazard } from "@/scenes/gameplay/systems/hazard-managers.ts";
+
+export enum FailReason {
+  OXYGEN_DEPLETED = "OXYGEN_DEPLETED",
+  HULL_DESTROYED = "HULL_DESTROYED",
+}
 
 export enum ShipEvent {
   UPDATED = "UPDATED",
@@ -12,8 +18,6 @@ export enum ShipEvent {
   SET_THRUSTERS_POWER_DEMAND = "SET_THRUSTERS_POWER_DEMAND",
   TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
   TOGGLE_OXYGEN_PRODUCTION = "TOGGLE_OXYGEN_PRODUCTION",
-  OXYGEN_DEPLETED = "OXYGEN_DEPLETED",
-  HULL_DESTROYED = "HULL_DESTROYED",
 }
 
 export enum ShipSystem {
@@ -21,6 +25,19 @@ export enum ShipSystem {
   THRUSTERS = "THRUSTERS",
   SHIELD = "SHIELD",
   OXYGEN = "OXYGEN",
+}
+
+interface ShipConfig {
+  hull: { maxStrength: number };
+  reactor: { maxHeatingRate: number; heatTolerance: number; maxHeat: number };
+  radiator: { maxCoolingRate: number };
+  thrusters: { maxVelocity: number };
+  shield: { initialStrength: number; maxStrength: number };
+  oxygen: object;
+  hazard: {
+    weights: Record<Hazard["type"] | "none", number>;
+    crits: { hull: number; reactor: number };
+  };
 }
 
 export const $hull = createComponentFactory({
@@ -153,30 +170,74 @@ export const $oxygen = createComponentFactory({
   }),
 });
 
-export const shipConfigs = {
+export const $hazards = createComponentFactory({
+  name: "hazards",
+  get: (args: ShipConfig["hazard"]) => args,
+});
+
+export const shipConfigs: Record<string, ShipConfig> = {
   cadet: {
     hull: { maxStrength: 7000 },
     reactor: { maxHeatingRate: 500, heatTolerance: 3500, maxHeat: 10000 },
     radiator: { maxCoolingRate: 350 },
     thrusters: { maxVelocity: 0.8 },
-    shield: { initialStrength: 4000, maxStrength: 4000 },
+    shield: { initialStrength: 4000, maxStrength: 5000 },
     oxygen: {},
+    hazard: {
+      weights: {
+        "meteorite-impact": 0.1,
+        "solar-flare": 0.08,
+        "radiator-fault": 0.12,
+        "dust-cloud": 0.1,
+        none: 0.6,
+      },
+      crits: {
+        hull: 0.2,
+        reactor: 0.15,
+      },
+    },
   },
   standard: {
     hull: { maxStrength: 7000 },
     reactor: { maxHeatingRate: 550, heatTolerance: 2500, maxHeat: 8000 },
     radiator: { maxCoolingRate: 300 },
     thrusters: { maxVelocity: 0.8 },
-    shield: { initialStrength: 3000, maxStrength: 3000 },
+    shield: { initialStrength: 3000, maxStrength: 5000 },
     oxygen: {},
+    hazard: {
+      weights: {
+        "meteorite-impact": 0.2,
+        "solar-flare": 0.2,
+        "radiator-fault": 0.2,
+        "dust-cloud": 0.2,
+        none: 0.2,
+      },
+      crits: {
+        hull: 0.5,
+        reactor: 0.5,
+      },
+    },
   },
   redline: {
     hull: { maxStrength: 7000 },
     reactor: { maxHeatingRate: 700, heatTolerance: 2000, maxHeat: 8000 },
     radiator: { maxCoolingRate: 200 },
     thrusters: { maxVelocity: 1.1 },
-    shield: { initialStrength: 2000, maxStrength: 2000 },
+    shield: { initialStrength: 2000, maxStrength: 5000 },
     oxygen: {},
+    hazard: {
+      weights: {
+        "meteorite-impact": 0.238,
+        "solar-flare": 0.238,
+        "radiator-fault": 0.238,
+        "dust-cloud": 0.238,
+        none: 0.048,
+      },
+      crits: {
+        hull: 1,
+        reactor: 1,
+      },
+    },
   },
 } as const;
 
@@ -187,6 +248,7 @@ export function createShip(config: {
   thrusters: Omit<Parameters<typeof $thrusters>[0], "hmr">;
   shield: Omit<Parameters<typeof $shield>[0], "hmr">;
   oxygen: Omit<Parameters<typeof $oxygen>[0], "hmr">;
+  hazard: ShipConfig["hazard"];
 }) {
   return createEntity("ship", [
     $transform({ pos: [0, -20], scale: [0.5, 0.5], hmr: true }),
@@ -203,6 +265,7 @@ export function createShip(config: {
     $thrusters(config.thrusters),
     $shield(config.shield),
     $oxygen(config.oxygen),
+    $hazards(config.hazard),
   ]);
 }
 
@@ -247,7 +310,8 @@ export const shipManager = createSystem({
       const maxOutputPower = reactor.maxPower * reactor.integrity * reactor.efficiency;
       const outputPower = Math.min(reactor.powerDemand, maxOutputPower);
       reactor.outputPower = lerp(reactor.outputPower, outputPower, dt);
-      reactor.heatingRate = (reactor.outputPower / reactor.maxPower) * reactor.maxHeatingRate;
+      reactor.heatingRate =
+        (reactor.outputPower / reactor.maxPower) * reactor.maxHeatingRate * reactor.heatingRateMultiplier;
 
       const effectiveHeatingRate = reactor.heatingRate - radiator.coolingRate;
       reactor.heat = clamp(reactor.heat + effectiveHeatingRate * dt, 0, reactor.maxHeat);
@@ -328,7 +392,7 @@ export const shipManager = createSystem({
           oxygen.consumptionRate = lerp(
             oxygen.minConsumptionRate,
             oxygen.maxConsumptionRate,
-            1 - hullIntegrity * hullIntegrity,
+            1 - hullIntegrity * hullIntegrity * hullIntegrity * hullIntegrity,
           );
 
           const netProductionRate = (oxygen.productionRate - oxygen.consumptionRate) * dt;
@@ -341,10 +405,10 @@ export const shipManager = createSystem({
       emitEvent(ShipEvent.UPDATED, ship);
 
       if (oxygen.level <= 0) {
-        emitEvent(ShipEvent.OXYGEN_DEPLETED);
+        emitEvent(FailReason.OXYGEN_DEPLETED);
         state.alive = false;
       } else if (hull.strength <= 0) {
-        emitEvent(ShipEvent.HULL_DESTROYED);
+        emitEvent(FailReason.HULL_DESTROYED);
         state.alive = false;
       }
     }

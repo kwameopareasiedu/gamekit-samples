@@ -1,13 +1,32 @@
+import { createUI, onmount, onunmount, ref, scopedState, sharedState } from "gamekit-engine/core/ui";
+import { gameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 import { createPlayback, disposePlayback, startPlayback } from "gamekit-engine/core/audio";
-import { onmount, onunmount, ref, scopedState } from "gamekit-engine/core/ui";
-import { introUIState, Progression } from "@/scenes/intro/ui/index.tsx";
 import { cn } from "gamekit-engine/utils/helpers";
-import { getAssetUrl } from "gamekit-engine/core/assets";
 import { emitEvent, scheduleTask } from "gamekit-engine/core/scene";
 import { loadScene } from "gamekit-engine/core/app";
-import { gameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
+import { Img } from "gamekit-engine/prefabs/ui";
 
-export function DiagnosticsPanel() {
+export const introUI = createUI({
+  get() {
+    return <DiagnosticsPanel />;
+  },
+});
+
+enum Progression {
+  NONE = "NONE",
+  OVERVIEW = "OVERVIEW",
+  CREW = "CREW",
+  NAVIGATION = "NAVIGATION",
+  SYSTEMS = "SYSTEMS",
+  AUTHORIZE = "AUTHORIZE",
+  AI_OFFLINE = "AI_OFFLINE",
+}
+
+const introUIState = sharedState("intro-scene", () => ({
+  progression: Progression.NONE,
+}));
+
+function DiagnosticsPanel() {
   const progression = introUIState((state) => state.progression);
   const [fadeOut, setFadeOut] = scopedState(false);
 
@@ -92,11 +111,7 @@ export function DiagnosticsPanel() {
             />
           ) : progression === Progression.NAVIGATION ? (
             <div class="w-full h-48 bg-black drop-shadow-none!">
-              <img
-                src={getAssetUrl("starchart.svg")}
-                class="size-full object-contain drop-shadow-none!"
-                alt="star chart"
-              />
+              <Img src="images/starchart.svg" class="size-full object-contain drop-shadow-none!" alt="star chart" />
             </div>
           ) : progression === Progression.SYSTEMS ? (
             <Report

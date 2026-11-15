@@ -7,18 +7,21 @@ import {
   $reactor,
   $shield,
   $thrusters,
+  FailReason,
   ShipEvent,
 } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { EffectsOverlay } from "@/scenes/gameplay/ui/effects-overlay.tsx";
 import { getEntityComponent } from "gamekit-engine/core/entity";
 import { Hazard, HazardEvent } from "@/scenes/gameplay/systems/hazard-managers.ts";
+import { FailOverlay } from "@/scenes/gameplay/ui/fail-overlay.tsx";
 
 export const gameplayUI = createUI({
   get() {
     return (
       <>
-        <ControlPanel class="fixed -bottom-1 left-1/2 -translate-x-1/2" />
+        <ControlPanel />
         <EffectsOverlay />
+        <FailOverlay />
       </>
     );
   },
@@ -38,8 +41,14 @@ export const gameplayUI = createUI({
       gameplayUIState.update((state) => (state.shield = shield));
       gameplayUIState.update((state) => (state.oxygen = oxygen));
     },
-    [HazardEvent.SET]: ({ data: hazards }) => {
-      gameplayUIState.update((state) => (state.hazards = hazards));
+    [HazardEvent.HAZARD_SELECTED]: ({ data: hazard }) => {
+      gameplayUIState.update((state) => (state.hazard = hazard));
+    },
+    [FailReason.OXYGEN_DEPLETED]: ({ data: failReason }) => {
+      gameplayUIState.update((state) => (state.failReason = failReason));
+    },
+    [FailReason.HULL_DESTROYED]: ({ data: failReason }) => {
+      gameplayUIState.update((state) => (state.failReason = failReason));
     },
   },
 });
@@ -51,12 +60,9 @@ export const gameplayUIState = sharedState<{
   thrusters: ReturnType<typeof $thrusters>;
   shield: ReturnType<typeof $shield>;
   oxygen: ReturnType<typeof $oxygen>;
-  hazards: Hazard[];
+  failReason: FailReason | null;
+  hazard: Hazard | null;
 }>("gameplay", () => ({
-  metrics: {
-    currentDistance: 0,
-    targetDistance: 0,
-  },
   hull: {
     strength: 0,
     maxStrength: 0,
@@ -116,5 +122,6 @@ export const gameplayUIState = sharedState<{
     maxConsumptionRate: 0,
     consumptionRate: 0,
   },
-  hazards: [],
+  failReason: null,
+  hazard: null,
 }));
