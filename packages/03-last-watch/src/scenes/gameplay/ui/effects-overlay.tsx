@@ -3,7 +3,7 @@ import { gameplayUIState } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 const lowO2Percent = 0.15;
 
 export function EffectsOverlay() {
-  const oxygen = gameplayUIState((state) => state.oxygen);
+  const oxygen = gameplayUIState.oxygen;
   const o2Percent = oxygen.level / oxygen.maxLevel;
   const o2DeprivationEffectStrength = Math.max(0, (lowO2Percent - o2Percent) / lowO2Percent);
 

@@ -5,12 +5,10 @@ import { loadScene } from "gamekit-engine/core/app";
 import { createGameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 
 export function FailOverlay() {
-  const failReason = gameplayUIState((state) => state.failReason);
-
-  if (!failReason) return null;
+  if (!gameplayUIState.failReason) return null;
 
   const [failReasonLabel, failReasonDescription] = (() => {
-    switch (failReason) {
+    switch (gameplayUIState.failReason) {
       case FailReason.OXYGEN_DEPLETED:
         return [
           "CREW OXYGEN DEPLETED",

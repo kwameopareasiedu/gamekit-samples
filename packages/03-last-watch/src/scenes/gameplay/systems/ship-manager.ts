@@ -5,7 +5,7 @@ import { createSystem } from "gamekit-engine/core/system";
 import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
-import { Hazard } from "@/scenes/gameplay/systems/hazard-managers.ts";
+import { Hazard } from "@/scenes/gameplay/systems/types";
 
 export enum FailReason {
   OXYGEN_DEPLETED = "OXYGEN_DEPLETED",
@@ -13,11 +13,13 @@ export enum FailReason {
 }
 
 export enum ShipEvent {
-  UPDATED = "UPDATED",
+  SYSTEMS_UPDATED = "SYSTEMS_UPDATED",
   SET_RADIATOR_POWER_DEMAND = "SET_RADIATOR_POWER_DEMAND",
   SET_THRUSTERS_POWER_DEMAND = "SET_THRUSTERS_POWER_DEMAND",
   TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
   TOGGLE_OXYGEN_PRODUCTION = "TOGGLE_OXYGEN_PRODUCTION",
+  APPLY_DAMAGE = "APPLY_DAMAGE",
+  MISSION_FAILED = "MISSION_FAILED",
 }
 
 export enum ShipSystem {
@@ -35,7 +37,7 @@ interface ShipConfig {
   shield: { initialStrength: number; maxStrength: number };
   oxygen: object;
   hazard: {
-    weights: Record<Hazard["type"] | "none", number>;
+    weights: Record<Hazard, number>;
     crits: { hull: number; reactor: number };
   };
 }
@@ -185,11 +187,11 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
-        "meteorite-impact": 0.1,
-        "solar-flare": 0.08,
-        "radiator-fault": 0.12,
-        "dust-cloud": 0.1,
-        none: 0.6,
+        [Hazard.METEORITE_IMPACT]: 0.1,
+        [Hazard.SOLAR_FLARE]: 0.08,
+        [Hazard.RADIATOR_FAULT]: 0.12,
+        [Hazard.DUST_CLOUD]: 0.1,
+        [Hazard.NONE]: 0.6,
       },
       crits: {
         hull: 0.2,
@@ -206,11 +208,11 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
-        "meteorite-impact": 0.2,
-        "solar-flare": 0.2,
-        "radiator-fault": 0.2,
-        "dust-cloud": 0.2,
-        none: 0.2,
+        [Hazard.METEORITE_IMPACT]: 0.2,
+        [Hazard.SOLAR_FLARE]: 0.2,
+        [Hazard.RADIATOR_FAULT]: 0.2,
+        [Hazard.DUST_CLOUD]: 0.2,
+        [Hazard.NONE]: 0.2,
       },
       crits: {
         hull: 0.5,
@@ -227,11 +229,11 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
-        "meteorite-impact": 0.238,
-        "solar-flare": 0.238,
-        "radiator-fault": 0.238,
-        "dust-cloud": 0.238,
-        none: 0.048,
+        [Hazard.METEORITE_IMPACT]: 0.238,
+        [Hazard.SOLAR_FLARE]: 0.238,
+        [Hazard.RADIATOR_FAULT]: 0.238,
+        [Hazard.DUST_CLOUD]: 0.238,
+        [Hazard.NONE]: 0.048,
       },
       crits: {
         hull: 1,
@@ -280,7 +282,7 @@ export const shipManager = createSystem({
   },
   start({ entities }) {
     for (const ship of entities) {
-      emitEvent(ShipEvent.UPDATED, ship);
+      emitEvent(ShipEvent.SYSTEMS_UPDATED, ship);
     }
   },
   update({ entities, state }) {
@@ -402,18 +404,34 @@ export const shipManager = createSystem({
         availablePower -= systemOperatingPower;
       }
 
-      emitEvent(ShipEvent.UPDATED, ship);
+      emitEvent(ShipEvent.SYSTEMS_UPDATED, ship);
 
       if (oxygen.level <= 0) {
-        emitEvent(FailReason.OXYGEN_DEPLETED);
+        emitEvent(ShipEvent.MISSION_FAILED, FailReason.OXYGEN_DEPLETED);
         state.alive = false;
       } else if (hull.strength <= 0) {
-        emitEvent(FailReason.HULL_DESTROYED);
+        emitEvent(ShipEvent.MISSION_FAILED, FailReason.HULL_DESTROYED);
         state.alive = false;
       }
     }
   },
   react: {
+    [ShipEvent.APPLY_DAMAGE]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const hull = getEntityComponent(ship, $hull)!;
+        const shield = getEntityComponent(ship, $shield)!;
+
+        const damage = data as number;
+
+        if (shield.strength >= damage) {
+          shield.strength -= damage;
+        } else {
+          const deficit = damage - shield.strength;
+          shield.strength = 0;
+          hull.strength = Math.max(0, hull.strength - deficit);
+        }
+      }
+    },
     [ShipEvent.SET_RADIATOR_POWER_DEMAND]: ({ data, entities }) => {
       for (const ship of entities) {
         const radiator = getEntityComponent(ship, $radiator)!;

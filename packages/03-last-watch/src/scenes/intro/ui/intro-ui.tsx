@@ -1,5 +1,5 @@
-import { createUI, onmount, onunmount, ref, scopedState, sharedState } from "gamekit-engine/core/ui";
-import { gameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
+import { createUI, onmount, onunmount, ref, state, updateUI } from "gamekit-engine/core/ui";
+import { createGameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 import { createPlayback, disposePlayback, startPlayback } from "gamekit-engine/core/audio";
 import { cn } from "gamekit-engine/utils/helpers";
 import { emitEvent, scheduleTask } from "gamekit-engine/core/scene";
@@ -22,21 +22,19 @@ enum Progression {
   AI_OFFLINE = "AI_OFFLINE",
 }
 
-const introUIState = sharedState("intro-scene", () => ({
-  progression: Progression.NONE,
-}));
+const introUIState = { progression: Progression.NONE };
 
 function DiagnosticsPanel() {
-  const progression = introUIState((state) => state.progression);
-  const [fadeOut, setFadeOut] = scopedState(false);
+  const progression = introUIState.progression;
+  const [fadeOut, setFadeOut] = state(false);
 
   const handleAnimationEnd = (ev: AnimationEvent) => {
     switch (ev.animationName) {
       case "fade-in":
-        introUIState.update((state) => (state.progression = Progression.OVERVIEW));
+        updateUI(() => (introUIState.progression = Progression.OVERVIEW));
         break;
       case "fade-out":
-        loadScene(gameplayScene);
+        loadScene(createGameplayScene());
         break;
     }
   };
@@ -84,7 +82,7 @@ function DiagnosticsPanel() {
                 "COMMAND OFFICER DETECTED",
               ]}
               onfinish={() => {
-                introUIState.update((state) => (state.progression = Progression.CREW));
+                updateUI(() => (introUIState.progression = Progression.CREW));
               }}
             />
           ) : progression === Progression.CREW ? (
@@ -97,13 +95,13 @@ function DiagnosticsPanel() {
                 "LIFE SUPPORT DEPENDENCY ... CRITICAL",
               ]}
               onfinish={() => {
-                introUIState.update((state) => (state.progression = Progression.NAVIGATION));
+                updateUI(() => (introUIState.progression = Progression.NAVIGATION));
 
                 startPlayback(
                   createPlayback("audio/navigation-assessment.mp3", {
                     effects: [{ id: "vol", type: "gain", gain: 0.5 }],
                     onend: () => {
-                      introUIState.update((state) => (state.progression = Progression.SYSTEMS));
+                      updateUI(() => (introUIState.progression = Progression.SYSTEMS));
                     },
                   }),
                 );
@@ -126,13 +124,13 @@ function DiagnosticsPanel() {
                 "COMMAND AUTHORIZATION REQUIRED",
               ]}
               onfinish={() => {
-                introUIState.update((draft) => (draft.progression = Progression.AUTHORIZE));
+                updateUI(() => (introUIState.progression = Progression.AUTHORIZE));
               }}
             />
           ) : progression === Progression.AUTHORIZE ? (
             <AssumeCommandPrompt
               onfinish={() => {
-                introUIState.update((draft) => (draft.progression = Progression.AI_OFFLINE));
+                updateUI(() => (introUIState.progression = Progression.AI_OFFLINE));
               }}
             />
           ) : progression === Progression.AI_OFFLINE ? (
@@ -161,8 +159,8 @@ interface ReportProps {
 }
 
 function Report({ lines, audioSrc, onfinish }: ReportProps) {
-  const [index, setIndex] = scopedState(0);
-  const [playback, setPlayback] = scopedState(-1);
+  const [index, setIndex] = state(0);
+  const [playback, setPlayback] = state(-1);
 
   const handleLineFinished = () => {
     if (index + 1 === lines.length) {
@@ -217,8 +215,8 @@ function Line({ text, oncomplete }: LineProps) {
   const intervalMs = 20;
 
   const timer = ref();
-  const [index, setIndex] = scopedState(0);
-  const [caret, setCaret] = scopedState(true);
+  const [index, setIndex] = state(0);
+  const [caret, setCaret] = state(true);
 
   onmount(() => {
     setTimeout(() => {
@@ -254,8 +252,8 @@ interface AssumeCommandPromptProps {
 }
 
 function AssumeCommandPrompt({ onfinish }: AssumeCommandPromptProps) {
-  const [showPrompt, setShowPrompt] = scopedState(false);
-  const [accepted, setAccepted] = scopedState(false);
+  const [showPrompt, setShowPrompt] = state(false);
+  const [accepted, setAccepted] = state(false);
 
   const handleConfirm = () => {
     setAccepted(true);

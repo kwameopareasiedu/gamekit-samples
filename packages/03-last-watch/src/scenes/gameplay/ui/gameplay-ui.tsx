@@ -1,5 +1,5 @@
 import { ControlPanel } from "@/scenes/gameplay/ui/control-panel.tsx";
-import { createUI, sharedState } from "gamekit-engine/core/ui";
+import { createUI, updateUI } from "gamekit-engine/core/ui";
 import {
   $hull,
   $oxygen,
@@ -12,8 +12,9 @@ import {
 } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { EffectsOverlay } from "@/scenes/gameplay/ui/effects-overlay.tsx";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { Hazard, HazardEvent } from "@/scenes/gameplay/systems/hazard-managers.ts";
+import { HazardEvent } from "@/scenes/gameplay/systems/hazard-managers.ts";
 import { FailOverlay } from "@/scenes/gameplay/ui/fail-overlay.tsx";
+import { Hazard } from "@/scenes/gameplay/systems/types.ts";
 
 export const gameplayUI = createUI({
   get() {
@@ -26,7 +27,7 @@ export const gameplayUI = createUI({
     );
   },
   react: {
-    [ShipEvent.UPDATED]: ({ data: ship }) => {
+    [ShipEvent.SYSTEMS_UPDATED]: ({ data: ship }) => {
       const hull = getEntityComponent(ship, $hull)!;
       const reactor = getEntityComponent(ship, $reactor)!;
       const radiator = getEntityComponent(ship, $radiator)!;
@@ -34,26 +35,25 @@ export const gameplayUI = createUI({
       const shield = getEntityComponent(ship, $shield)!;
       const oxygen = getEntityComponent(ship, $oxygen)!;
 
-      gameplayUIState.update((state) => (state.hull = hull));
-      gameplayUIState.update((state) => (state.reactor = reactor));
-      gameplayUIState.update((state) => (state.radiator = radiator));
-      gameplayUIState.update((state) => (state.thrusters = thrusters));
-      gameplayUIState.update((state) => (state.shield = shield));
-      gameplayUIState.update((state) => (state.oxygen = oxygen));
+      updateUI(() => {
+        gameplayUIState.hull = hull;
+        gameplayUIState.reactor = reactor;
+        gameplayUIState.radiator = radiator;
+        gameplayUIState.thrusters = thrusters;
+        gameplayUIState.shield = shield;
+        gameplayUIState.oxygen = oxygen;
+      });
     },
-    [HazardEvent.HAZARD_SELECTED]: ({ data: hazard }) => {
-      gameplayUIState.update((state) => (state.hazard = hazard));
+    [ShipEvent.MISSION_FAILED]: ({ data: failReason }) => {
+      updateUI(() => (gameplayUIState.failReason = failReason));
     },
-    [FailReason.OXYGEN_DEPLETED]: ({ data: failReason }) => {
-      gameplayUIState.update((state) => (state.failReason = failReason));
-    },
-    [FailReason.HULL_DESTROYED]: ({ data: failReason }) => {
-      gameplayUIState.update((state) => (state.failReason = failReason));
+    [HazardEvent.CURRENT_HAZARD]: ({ data }) => {
+      updateUI(() => (gameplayUIState.hazard = data));
     },
   },
 });
 
-export const gameplayUIState = sharedState<{
+export const gameplayUIState: {
   hull: ReturnType<typeof $hull>;
   reactor: ReturnType<typeof $reactor>;
   radiator: ReturnType<typeof $radiator>;
@@ -61,8 +61,8 @@ export const gameplayUIState = sharedState<{
   shield: ReturnType<typeof $shield>;
   oxygen: ReturnType<typeof $oxygen>;
   failReason: FailReason | null;
-  hazard: Hazard | null;
-}>("gameplay", () => ({
+  hazard: Hazard;
+} = {
   hull: {
     strength: 0,
     maxStrength: 0,
@@ -123,5 +123,5 @@ export const gameplayUIState = sharedState<{
     consumptionRate: 0,
   },
   failReason: null,
-  hazard: null,
-}));
+  hazard: Hazard.NONE,
+};

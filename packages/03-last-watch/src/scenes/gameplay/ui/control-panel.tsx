@@ -3,7 +3,8 @@ import { Img, SVG } from "gamekit-engine/prefabs/ui";
 import { ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { gameplayUIState } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
-import { scopedState } from "gamekit-engine/core/ui";
+import { state } from "gamekit-engine/core/ui";
+import { Hazard } from "@/scenes/gameplay/systems/types";
 
 enum Display {
   SYSTEMS = "SYS",
@@ -28,13 +29,13 @@ const manualPages = [
 ];
 
 export function ControlPanel() {
-  const [display, setDisplay] = scopedState(Display.SYSTEMS);
-  const [manualPageIndex, setManualPageIndex] = scopedState(-1);
-  const { radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
-  const hazardIsMeteoriteImpact = gameplayUIState((state) => state.hazard?.type === "meteorite-impact");
-  const hazardIsSolarFlare = gameplayUIState((state) => state.hazard?.type === "solar-flare");
-  const hazardIsRadiatorFault = gameplayUIState((state) => state.hazard?.type === "radiator-fault");
-  const hazardIsDustCloud = gameplayUIState((state) => state.hazard?.type === "dust-cloud");
+  const [display, setDisplay] = state(Display.SYSTEMS);
+  const [manualPageIndex, setManualPageIndex] = state(-1);
+  const { radiator, shield, oxygen, thrusters } = gameplayUIState;
+  const hazardIsMeteoriteImpact = gameplayUIState.hazard === Hazard.METEORITE_IMPACT;
+  const hazardIsSolarFlare = gameplayUIState.hazard === Hazard.SOLAR_FLARE;
+  const hazardIsRadiatorFault = gameplayUIState.hazard === Hazard.RADIATOR_FAULT;
+  const hazardIsDustCloud = gameplayUIState.hazard === Hazard.DUST_CLOUD;
 
   const handleChangeDisplay = (disp: Display) => {
     if (disp !== display) {
@@ -160,7 +161,7 @@ interface WarningIndicatorProps {
 function WarningIndicator({ icon, enabled, class: clazz }: WarningIndicatorProps) {
   return (
     <SVG
-      path={icon}
+      src={icon}
       class={cn("size-3 grayscale opacity-15", clazz, enabled && "[--animation-duration:5s] animate-blink")}
     />
   );
@@ -277,7 +278,7 @@ function Switch({ on, label, onChange }: SwitchProps) {
 }
 
 function SystemsDisplay() {
-  const { hull, reactor, radiator, shield, oxygen, thrusters } = gameplayUIState((state) => state);
+  const { hull, reactor, radiator, shield, oxygen, thrusters } = gameplayUIState;
   const hullLowStrength = hull.strength / hull.maxStrength < 0.5;
   const hullCriticalStrength = hull.strength / hull.maxStrength < 0.2;
   const reactorOverheat = reactor.heat > reactor.heatTolerance;
@@ -294,7 +295,7 @@ function SystemsDisplay() {
     <div class="h-full flex flex-col justify-between">
       <div class="flex items-center gap-2 font-mono">
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">HULL</p>
-        <SVG path="icons/nuclear.svg" class="size-3 text-lime-400" />
+        <SVG src="icons/nuclear.svg" class="size-3 text-lime-400" />
         <Meter target={hull.maxStrength} current={hull.strength} max={hull.maxStrength} />
         <WarningIndicator icon="icons/danger.svg" class="text-yellow-500" enabled={hullLowStrength} />
         <WarningIndicator icon="icons/danger.svg" class="text-red-500" enabled={hullCriticalStrength} />
@@ -302,7 +303,7 @@ function SystemsDisplay() {
 
       <div class="flex items-center gap-2 font-mono">
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">REACTOR</p>
-        <SVG path="icons/nuclear.svg" class="size-3 text-lime-400" />
+        <SVG src="icons/nuclear.svg" class="size-3 text-lime-400" />
         <div class="flex-1 drop-shadow-none!">
           <Meter class="**:bg-lime-400 h-px!" current={reactor.integrity} target={1} max={1} />
           <Meter target={reactor.powerDemand} current={reactor.outputPower} max={reactor.maxPower} />
@@ -319,7 +320,7 @@ function SystemsDisplay() {
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={radiator.powerDemand > 0}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">RADIATOR</p>
-        <SVG path="icons/fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <SVG src="icons/fan.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <div class="flex-1 drop-shadow-none!">
           <Meter target={radiator.powerDemand} current={radiator.currentPower} max={radiator.maxPower} />
           <Meter
@@ -335,7 +336,7 @@ function SystemsDisplay() {
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">THRUSTERS</p>
-        <SVG path="icons/rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <SVG src="icons/rocket.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <Meter target={thrusters.powerDemand} current={thrusters.currentPower} max={thrusters.maxPower} />
         <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={thrustersLowPower} />
         <span class="w-3" />
@@ -343,7 +344,7 @@ function SystemsDisplay() {
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={shield.charging}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">SHIELD</p>
-        <SVG path="icons/shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <SVG src="icons/shield.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <Meter current={shield.strength} max={shield.maxStrength} />
         <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={shieldLowPower} />
         <WarningIndicator icon="icons/shield.svg" class="text-red-500" enabled={shieldLowStrength} />
@@ -351,7 +352,7 @@ function SystemsDisplay() {
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={oxygen.enabled}>
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">OXYGEN</p>
-        <SVG path="icons/oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
+        <SVG src="icons/oxygen.svg" class="size-3 text-gray-700/50 group-data-[enabled=true]:text-lime-400" />
         <Meter current={oxygen.level} max={oxygen.maxLevel} />
         <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={oxygenLowPower} />
         <WarningIndicator icon="icons/oxygen.svg" class="text-red-500" enabled={oxygenLowOxygen} />
@@ -377,7 +378,7 @@ function EmergencyOperatingManualDisplay({ pageIndex }: EmergencyOperatingManual
       <hr class="border-t-[0.5px] border-t-lime-400" />
 
       <div class="flex-1 flex items-center gap-2">
-        <SVG key={manualPages[pageIndex].label} path={manualPages[pageIndex].iconPath} class="size-6 text-lime-400" />
+        <SVG key={manualPages[pageIndex].label} src={manualPages[pageIndex].iconPath} class="size-6 text-lime-400" />
 
         <div class="flex-1">
           <p class="text-[10px] leading-[initial] font-bold text-lime-400">{manualPages[pageIndex].label}</p>
@@ -396,7 +397,7 @@ function EmergencyOperatingManualDisplay({ pageIndex }: EmergencyOperatingManual
 }
 
 function InfoDisplay() {
-  const thrusters = gameplayUIState((state) => state.thrusters);
+  const thrusters = gameplayUIState.thrusters;
   const progress = (100 * (thrusters.maxDistanceToRelay - thrusters.distanceToRelay)) / thrusters.maxDistanceToRelay;
 
   return (

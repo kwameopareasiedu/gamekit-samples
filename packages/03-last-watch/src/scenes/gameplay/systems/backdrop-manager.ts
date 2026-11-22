@@ -45,7 +45,7 @@ export const backdropManager = createSystem({
     }
   },
   react: {
-    [ShipEvent.UPDATED]: ({ state, data: ship }) => {
+    [ShipEvent.SYSTEMS_UPDATED]: ({ state, data: ship }) => {
       const thrusters = getEntityComponent(ship, $thrusters)!;
       state.speed = thrusters.velocity;
     },

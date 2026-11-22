@@ -1,7 +1,7 @@
 import { loadScene } from "gamekit-engine/core/app";
 import { getAssetUrl } from "gamekit-engine/core/assets";
 import { createScene } from "gamekit-engine/core/scene";
-import { createUI, scopedState } from "gamekit-engine/core/ui";
+import { createUI, state } from "gamekit-engine/core/ui";
 import { cn } from "gamekit-engine/utils/helpers";
 import { introScene } from "@/scenes/intro/intro-scene.tsx";
 
@@ -18,7 +18,7 @@ export const mainMenuScene = createScene({
 });
 
 function MainMenu() {
-  const [action, setAction] = scopedState("");
+  const [action, setAction] = state("");
 
   function handleAction(userAction: string) {
     setAction(userAction);
