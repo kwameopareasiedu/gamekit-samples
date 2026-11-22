@@ -1,17 +1,60 @@
 import { createSystem } from "gamekit-engine/core/system";
-import { $hazards, $hull, $radiator, $reactor, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
+import {
+  $hazards,
+  $hull,
+  $radiator,
+  $reactor,
+  $shield,
+  ShipEvent,
+  ShipHazard,
+} from "@/scenes/gameplay/systems/ship-manager.ts";
 import { createEntity, Entity, getEntityComponent } from "gamekit-engine/core/entity";
 import { debug, getTimeDelta } from "gamekit-engine/utils/helpers";
-import { addEntity, emitEvent, removeEntity } from "gamekit-engine/core/scene";
+import { addEntity, beginTransition, emitEvent, removeEntity } from "gamekit-engine/core/scene";
 import { randFloat, vectorNorm, vectorSqrDistance } from "gamekit-engine/utils/math";
 import { createComponentFactory } from "gamekit-engine/core/component";
 import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getResolution } from "gamekit-engine/core/app";
-import { Hazard } from "@/scenes/gameplay/systems/types";
+import { loadShader, setActiveShader, setShaderUniform } from "gamekit-engine/core/renderer";
+import { stopTransition, Transition } from "gamekit-engine/utils/transition";
 
-export enum HazardEvent {
-  CURRENT_HAZARD = "CURRENT_HAZARD",
-}
+const BLOOM_FRAG_SHADER = `#version 300 es
+precision highp float;
+
+in vec2 f_uv;
+
+uniform sampler2D u_tex;
+uniform vec2 u_threshold;
+uniform float u_radius;
+uniform float u_intensity;
+
+out vec4 color;
+
+void main() {
+  vec4 base = texture(u_tex, f_uv);
+  vec2 texel = 1.0 / vec2(textureSize(u_tex, 0));
+
+  vec3 bloom = vec3(0.0);
+  float totalWeight = 0.0;
+
+  for (int y = -2; y <= 2; y++) {
+    for (int x = -2; x <= 2; x++) {
+      vec2 offset = vec2(float(x), float(y)) * texel * u_radius;
+      vec3 sampled = texture(u_tex, f_uv + offset).rgb;
+
+      float brightness = max(max(sampled.r, sampled.g), sampled.b);
+      float threshold = smoothstep(u_threshold.x, u_threshold.y, brightness);
+      float weight = exp(-float(x * x + y * y) / 4.0);
+
+      bloom += sampled * threshold * weight;
+      totalWeight += weight;
+    }
+  }
+
+  bloom /= totalWeight;
+
+  color = vec4(base.rgb + bloom * u_intensity, base.a);
+}`;
 
 const $meteorite = createComponentFactory({
   name: "meteorite",
@@ -21,8 +64,13 @@ const $meteorite = createComponentFactory({
   deps: [$transform],
 });
 
-const $solarFlareMarker = createComponentFactory({ name: "solar-flare-marker", get: () => ({}) });
+const $solarFlare = createComponentFactory({
+  name: "solar-flare",
+  get: (args: { reactorHeatMultiplier: number; shieldDischargeMultiplier: number; lifetime: number }) => args,
+});
+
 const $radiatorFaultMarker = createComponentFactory({ name: "radiator-fault-marker", get: () => ({}) });
+
 const $dustCloudMarker = createComponentFactory({ name: "dust-cloud-marker", get: () => ({}) });
 
 export const hazardScheduler = createSystem({
@@ -32,6 +80,9 @@ export const hazardScheduler = createSystem({
     return {
       ship: null as Entity | null,
     };
+  },
+  start() {
+    loadShader("solar-bloom", BLOOM_FRAG_SHADER);
   },
   update({ state }) {
     if (state.ship) {
@@ -61,8 +112,9 @@ export const hazardScheduler = createSystem({
 
       // If radiator is already faulty, prevent another fault
       if (radiatorCondition === "faulty") {
-        weights.NONE += weights.RADIATOR_FAULT;
-        weights.RADIATOR_FAULT = 0;
+        const weightReduction = weights.RADIATOR_FAULT;
+        weights.RADIATOR_FAULT -= weightReduction;
+        weights.NONE += weightReduction;
       }
 
       // If hull is critical, reduce probability of meteorite impact
@@ -83,20 +135,20 @@ export const hazardScheduler = createSystem({
       const selectThreshold = randFloat(0, 1);
       const weightEntries = Object.entries(weights);
       let cumulativeWeight = 0;
-      let hazard: Hazard = Hazard.NONE;
+      let hazard: ShipHazard = ShipHazard.NONE;
 
       for (const [type, weight] of weightEntries) {
         cumulativeWeight += weight;
 
         // Select first hazard type which causes the cumulative to exceed the threshold
         if (cumulativeWeight >= selectThreshold) {
-          hazard = type as Hazard;
+          hazard = type as ShipHazard;
           debug(`${type} - ${cumulativeWeight.toFixed(2)}/${selectThreshold.toFixed(2)}`);
           break;
         }
       }
 
-      emitEvent(HazardEvent.CURRENT_HAZARD, hazard);
+      emitEvent(ShipEvent.ANNOUNCE_HAZARD, hazard);
     }
   },
   react: {
@@ -134,15 +186,15 @@ export const meteoriteManager = createSystem({
         }
 
         removeEntity(meteorite);
-        emitEvent(HazardEvent.CURRENT_HAZARD, Hazard.NONE);
+        emitEvent(ShipEvent.ANNOUNCE_HAZARD, ShipHazard.NONE);
       }
     }
   },
   react: {
-    [HazardEvent.CURRENT_HAZARD]: ({ data }) => {
-      const hazard = data as Hazard;
+    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
+      const hazard = data as ShipHazard;
 
-      if (hazard === Hazard.METEORITE_IMPACT) {
+      if (hazard === ShipHazard.METEORITE_IMPACT) {
         const res = getResolution();
         const start = [randFloat(0.75, 1.25) * res[0], randFloat(-0.5, 0.5) * res[0]] as [number, number];
         const target = [randFloat(-200, 200), randFloat(-60, 60)] as [number, number];
@@ -162,48 +214,79 @@ export const meteoriteManager = createSystem({
   },
 });
 
-// /** @deprecated Replace with systems for individual hazards */
-// export const hazardEffector = createSystem({
-//   name: "hazard-manager",
-//   createState() {
-//     return {
-//       ship: null as Entity | null,
-//       hazard: null as Hazard | null,
-//     };
-//   },
-//   update({ state }) {
-//     if (state.ship) {
-//       const dt = getTimeDelta();
-//       const activeHazard = state.hazard;
-//
-//       if (activeHazard) {
-//         if (activeHazard.delay > 0) {
-//           activeHazard.delay = Math.max(0, activeHazard.delay - dt);
-//         } else if (!activeHazard.active) {
-//           activeHazard.active = true;
-//           activeHazard.onstart?.(state.ship);
-//         }
-//
-//         if (activeHazard.active) {
-//           activeHazard.onupdate?.(state.ship);
-//         }
-//       }
-//     }
-//   },
-//   react: {
-//     [ShipEvent.SYSTEMS_UPDATED]: ({ state, data: ship }) => {
-//       state.ship = ship;
-//     },
-//     [ShipEvent.MISSION_FAILED]: ({ state }) => {
-//       state.hazard?.onend?.(state.ship!);
-//       state.ship = null;
-//     },
-//     [HazardEvent.HAZARD_SELECTED]: ({ state, data: hazard }) => {
-//       state.hazard?.onend?.(state.ship!);
-//       state.hazard = hazard;
-//     },
-//   },
-// });
+export const solarFlareManager = createSystem({
+  name: "solar-flare-manager",
+  deps: [$solarFlare],
+  createState() {
+    return {
+      shipShieldStrength: 0,
+      transition: null as Transition | null,
+    };
+  },
+  update({ entities, state }) {
+    for (const solarFlare of entities) {
+      const markerComponent = getEntityComponent(solarFlare, $solarFlare)!;
+      const { reactorHeatMultiplier, shieldDischargeMultiplier } = markerComponent;
+      const dt = getTimeDelta();
+
+      if (state.shipShieldStrength > 0) {
+        emitEvent(ShipEvent.SET_REACTOR_HEATING_RATE_MULTIPLIER, 1);
+        emitEvent(ShipEvent.SET_SHIELD_DISCHARGE_RATE_MULTIPLIER, shieldDischargeMultiplier);
+      } else {
+        emitEvent(ShipEvent.SET_REACTOR_HEATING_RATE_MULTIPLIER, reactorHeatMultiplier);
+        emitEvent(ShipEvent.SET_SHIELD_DISCHARGE_RATE_MULTIPLIER, 1);
+      }
+
+      markerComponent.lifetime -= dt;
+
+      if (markerComponent.lifetime <= 0) {
+        removeEntity(solarFlare);
+        emitEvent(ShipEvent.ANNOUNCE_HAZARD, ShipHazard.NONE);
+        emitEvent(ShipEvent.SET_REACTOR_HEATING_RATE_MULTIPLIER, 1);
+        emitEvent(ShipEvent.SET_SHIELD_DISCHARGE_RATE_MULTIPLIER, 1);
+
+        if (state.transition) stopTransition(state.transition);
+
+        state.transition = beginTransition(1000, {
+          onvalue: (val) => setShaderUniform("u_intensity", "float", (1 - val) * 3),
+          // onstop: () => {
+          //   setActiveShader(null);
+          //   state.transition = null;
+          // },
+        });
+      }
+    }
+  },
+  react: {
+    [ShipEvent.SYSTEMS_UPDATED]: ({ data: ship, state }) => {
+      const shield = getEntityComponent(ship, $shield)!;
+      state.shipShieldStrength = shield.strength;
+    },
+    [ShipEvent.ANNOUNCE_HAZARD]: ({ data, state }) => {
+      const hazard = data as ShipHazard;
+
+      if (hazard === ShipHazard.SOLAR_FLARE) {
+        const lifetime = randFloat(8, 15);
+        setActiveShader("solar-bloom");
+        setShaderUniform("u_threshold", "vec2", 0.2, 0.8);
+        setShaderUniform("u_radius", "float", 2);
+
+        if (state.transition) stopTransition(state.transition);
+
+        state.transition = beginTransition(1000, {
+          onvalue: (val) => setShaderUniform("u_intensity", "float", val * 3),
+        });
+
+        addEntity(
+          createEntity("solar-flare", [
+            $transform(),
+            $solarFlare({ reactorHeatMultiplier: 1.5, shieldDischargeMultiplier: 10.5, lifetime }),
+          ]),
+        );
+      }
+    },
+  },
+});
 
 function categorize<const T extends [string, number]>(value: number, categories: T[]): T[0] {
   const descCategories = categories.toSorted((a, b) => b[1] - a[1]);
@@ -211,25 +294,6 @@ function categorize<const T extends [string, number]>(value: number, categories:
   throw new Error("invalid categories");
 }
 
-// function createMeteoriteHazard(damage: number) {
-//   return {
-//     type: "meteorite-impact",
-//     active: false,
-//     delay: 5,
-//     onstart(ship) {
-//       const shield = getEntityComponent(ship, $shield)!;
-//       const hull = getEntityComponent(ship, $hull)!;
-//
-//       if (damage - shield.strength > 0) {
-//         const excessDamage = damage - shield.strength;
-//
-//         shield.strength = 0;
-//         hull.strength = Math.max(0, hull.strength - excessDamage);
-//       } else shield.strength -= damage;
-//     },
-//   } satisfies Hazard as Hazard;
-// }
-//
 // function createRadiatorFaultHazard() {
 //   return {
 //     type: "radiator-fault",

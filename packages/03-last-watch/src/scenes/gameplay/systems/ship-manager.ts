@@ -5,7 +5,6 @@ import { createSystem } from "gamekit-engine/core/system";
 import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
-import { Hazard } from "@/scenes/gameplay/systems/types";
 
 export enum FailReason {
   OXYGEN_DEPLETED = "OXYGEN_DEPLETED",
@@ -19,7 +18,10 @@ export enum ShipEvent {
   TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
   TOGGLE_OXYGEN_PRODUCTION = "TOGGLE_OXYGEN_PRODUCTION",
   APPLY_DAMAGE = "APPLY_DAMAGE",
+  SET_REACTOR_HEATING_RATE_MULTIPLIER = "SET_REACTOR_HEATING_RATE_MULTIPLIER",
+  SET_SHIELD_DISCHARGE_RATE_MULTIPLIER = "SET_SHIELD_DISCHARGE_RATE_MULTIPLIER",
   MISSION_FAILED = "MISSION_FAILED",
+  ANNOUNCE_HAZARD = "ANNOUNCE_HAZARD",
 }
 
 export enum ShipSystem {
@@ -27,6 +29,14 @@ export enum ShipSystem {
   THRUSTERS = "THRUSTERS",
   SHIELD = "SHIELD",
   OXYGEN = "OXYGEN",
+}
+
+export enum ShipHazard {
+  METEORITE_IMPACT = "METEORITE_IMPACT",
+  SOLAR_FLARE = "SOLAR_FLARE",
+  RADIATOR_FAULT = "RADIATOR_FAULT",
+  DUST_CLOUD = "DUST_CLOUD",
+  NONE = "NONE",
 }
 
 interface ShipConfig {
@@ -37,7 +47,7 @@ interface ShipConfig {
   shield: { initialStrength: number; maxStrength: number };
   oxygen: object;
   hazard: {
-    weights: Record<Hazard, number>;
+    weights: Record<ShipHazard, number>;
     crits: { hull: number; reactor: number };
   };
 }
@@ -187,11 +197,11 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
-        [Hazard.METEORITE_IMPACT]: 0.1,
-        [Hazard.SOLAR_FLARE]: 0.08,
-        [Hazard.RADIATOR_FAULT]: 0.12,
-        [Hazard.DUST_CLOUD]: 0.1,
-        [Hazard.NONE]: 0.6,
+        [ShipHazard.METEORITE_IMPACT]: 0.1,
+        [ShipHazard.SOLAR_FLARE]: 0.08,
+        [ShipHazard.RADIATOR_FAULT]: 0.12,
+        [ShipHazard.DUST_CLOUD]: 0.1,
+        [ShipHazard.NONE]: 0.6,
       },
       crits: {
         hull: 0.2,
@@ -208,11 +218,11 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
-        [Hazard.METEORITE_IMPACT]: 0.2,
-        [Hazard.SOLAR_FLARE]: 0.2,
-        [Hazard.RADIATOR_FAULT]: 0.2,
-        [Hazard.DUST_CLOUD]: 0.2,
-        [Hazard.NONE]: 0.2,
+        [ShipHazard.METEORITE_IMPACT]: 0.2,
+        [ShipHazard.SOLAR_FLARE]: 0.2,
+        [ShipHazard.RADIATOR_FAULT]: 0.2,
+        [ShipHazard.DUST_CLOUD]: 0.2,
+        [ShipHazard.NONE]: 0.2,
       },
       crits: {
         hull: 0.5,
@@ -229,11 +239,11 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
-        [Hazard.METEORITE_IMPACT]: 0.238,
-        [Hazard.SOLAR_FLARE]: 0.238,
-        [Hazard.RADIATOR_FAULT]: 0.238,
-        [Hazard.DUST_CLOUD]: 0.238,
-        [Hazard.NONE]: 0.048,
+        [ShipHazard.METEORITE_IMPACT]: 0.238,
+        [ShipHazard.SOLAR_FLARE]: 0.238,
+        [ShipHazard.RADIATOR_FAULT]: 0.238,
+        [ShipHazard.DUST_CLOUD]: 0.238,
+        [ShipHazard.NONE]: 0.048,
       },
       crits: {
         hull: 1,
@@ -430,6 +440,18 @@ export const shipManager = createSystem({
           shield.strength = 0;
           hull.strength = Math.max(0, hull.strength - deficit);
         }
+      }
+    },
+    [ShipEvent.SET_REACTOR_HEATING_RATE_MULTIPLIER]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const reactor = getEntityComponent(ship, $reactor)!;
+        reactor.heatingRateMultiplier = data as number;
+      }
+    },
+    [ShipEvent.SET_SHIELD_DISCHARGE_RATE_MULTIPLIER]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const shield = getEntityComponent(ship, $shield)!;
+        shield.dischargeRateMultiplier = data as number;
       }
     },
     [ShipEvent.SET_RADIATOR_POWER_DEMAND]: ({ data, entities }) => {

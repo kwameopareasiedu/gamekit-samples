@@ -9,12 +9,11 @@ import {
   $thrusters,
   FailReason,
   ShipEvent,
+  ShipHazard,
 } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { EffectsOverlay } from "@/scenes/gameplay/ui/effects-overlay.tsx";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { HazardEvent } from "@/scenes/gameplay/systems/hazard-managers.ts";
 import { FailOverlay } from "@/scenes/gameplay/ui/fail-overlay.tsx";
-import { Hazard } from "@/scenes/gameplay/systems/types.ts";
 
 export const gameplayUI = createUI({
   get() {
@@ -47,7 +46,7 @@ export const gameplayUI = createUI({
     [ShipEvent.MISSION_FAILED]: ({ data: failReason }) => {
       updateUI(() => (gameplayUIState.failReason = failReason));
     },
-    [HazardEvent.CURRENT_HAZARD]: ({ data }) => {
+    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
       updateUI(() => (gameplayUIState.hazard = data));
     },
   },
@@ -61,7 +60,7 @@ export const gameplayUIState: {
   shield: ReturnType<typeof $shield>;
   oxygen: ReturnType<typeof $oxygen>;
   failReason: FailReason | null;
-  hazard: Hazard;
+  hazard: ShipHazard;
 } = {
   hull: {
     strength: 0,
@@ -123,5 +122,5 @@ export const gameplayUIState: {
     consumptionRate: 0,
   },
   failReason: null,
-  hazard: Hazard.NONE,
+  hazard: ShipHazard.NONE,
 };
