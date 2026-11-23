@@ -33,7 +33,6 @@ export function ControlPanel() {
   const { radiator, shield, oxygen, thrusters } = gameplayUIState;
   const hazardIsMeteoriteImpact = gameplayUIState.hazard === ShipHazard.METEORITE_IMPACT;
   const hazardIsSolarFlare = gameplayUIState.hazard === ShipHazard.SOLAR_FLARE;
-  const hazardIsRadiatorFault = gameplayUIState.hazard === ShipHazard.RADIATOR_FAULT;
   const hazardIsDustCloud = gameplayUIState.hazard === ShipHazard.DUST_CLOUD;
 
   const handleChangeDisplay = (disp: Display) => {
@@ -55,7 +54,7 @@ export function ControlPanel() {
         <Panel class="flex flex-col justify-center gap-1">
           <HazardIndicator label="METEOR IMPACT" enabled={hazardIsMeteoriteImpact} />
           <HazardIndicator label="SOLAR FLARE" enabled={hazardIsSolarFlare} />
-          <HazardIndicator label="RADIATOR FAULT" enabled={hazardIsRadiatorFault} />
+          <HazardIndicator label="RADIATOR FAULT" enabled={radiator.faulty} />
           <HazardIndicator label="DUST CLOUD" enabled={hazardIsDustCloud} />
         </Panel>
 
@@ -283,7 +282,7 @@ function SystemsDisplay() {
   const reactorOverheat = reactor.heat > reactor.heatTolerance;
   const reactorDamage = reactor.heat > 0.925 * reactor.maxHeat;
   const radiatorLowPower = radiator.currentPower < 0.75 * radiator.powerDemand;
-  const radiatorFault = radiator.coolingRateMultiplier < 1;
+  const radiatorFaulty = radiator.faulty;
   const thrustersLowPower = thrusters.currentPower < 0.75 * thrusters.powerDemand;
   const shieldLowPower = shield.charging && shield.currentPower < 0.05 * shield.maxPower;
   const shieldLowStrength = shield.strength / shield.maxStrength < 0.35;
@@ -330,7 +329,7 @@ function SystemsDisplay() {
           />
         </div>
         <WarningIndicator icon="icons/voltage.svg" class="text-yellow-500" enabled={radiatorLowPower} />
-        <WarningIndicator icon="icons/danger.svg" class="text-red-500" enabled={radiatorFault} />
+        <WarningIndicator icon="icons/danger.svg" class="text-red-500" enabled={radiatorFaulty} />
       </div>
 
       <div class="group flex items-center gap-2 font-mono" data-enabled={thrusters.powerDemand > 0}>

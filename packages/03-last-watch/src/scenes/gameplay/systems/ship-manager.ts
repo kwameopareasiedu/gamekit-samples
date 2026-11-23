@@ -2,7 +2,7 @@ import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $animatedSprite, $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { clamp, lerp } from "gamekit-engine/utils/math";
 
@@ -14,6 +14,7 @@ export enum FailReason {
 export enum ShipEvent {
   SYSTEMS_UPDATED = "SYSTEMS_UPDATED",
   SET_RADIATOR_POWER_DEMAND = "SET_RADIATOR_POWER_DEMAND",
+  TOGGLE_RADIATOR_FAULT = "TOGGLE_RADIATOR_FAULT",
   SET_THRUSTERS_POWER_DEMAND = "SET_THRUSTERS_POWER_DEMAND",
   TOGGLE_SHIELD_CHARGE = "TOGGLE_SHIELD_CHARGE",
   TOGGLE_OXYGEN_PRODUCTION = "TOGGLE_OXYGEN_PRODUCTION",
@@ -105,8 +106,8 @@ export const $radiator = createComponentFactory({
     maxCoolingRate: args.maxCoolingRate,
     /* Rate of reactor heat dissipation ((fault ? 0.5 : 1) * (currentPower / maxPower) * maxCoolingRate) */
     coolingRate: 0,
-    /* Multiplier for cooling rate (affected by radiator fault hazard) */
-    coolingRateMultiplier: 1,
+    /* Indicates if the radiator is faulty (operating at half capacity) */
+    faulty: false,
     /* Efficiency of radiator (coolingRate / maxCoolingRate) */
     efficiency: 0,
   }),
@@ -197,16 +198,13 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
+        [ShipHazard.NONE]: 0.6,
         [ShipHazard.METEORITE_IMPACT]: 0.1,
         [ShipHazard.SOLAR_FLARE]: 0.08,
         [ShipHazard.RADIATOR_FAULT]: 0.12,
         [ShipHazard.DUST_CLOUD]: 0.1,
-        [ShipHazard.NONE]: 0.6,
       },
-      crits: {
-        hull: 0.2,
-        reactor: 0.15,
-      },
+      crits: { hull: 0.2, reactor: 0.15 },
     },
   },
   standard: {
@@ -218,16 +216,13 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
+        [ShipHazard.NONE]: 0.2,
         [ShipHazard.METEORITE_IMPACT]: 0.2,
         [ShipHazard.SOLAR_FLARE]: 0.2,
         [ShipHazard.RADIATOR_FAULT]: 0.2,
         [ShipHazard.DUST_CLOUD]: 0.2,
-        [ShipHazard.NONE]: 0.2,
       },
-      crits: {
-        hull: 0.5,
-        reactor: 0.5,
-      },
+      crits: { hull: 0.5, reactor: 0.5 },
     },
   },
   redline: {
@@ -239,16 +234,13 @@ export const shipConfigs: Record<string, ShipConfig> = {
     oxygen: {},
     hazard: {
       weights: {
+        [ShipHazard.NONE]: 0.048,
         [ShipHazard.METEORITE_IMPACT]: 0.238,
         [ShipHazard.SOLAR_FLARE]: 0.238,
         [ShipHazard.RADIATOR_FAULT]: 0.238,
         [ShipHazard.DUST_CLOUD]: 0.238,
-        [ShipHazard.NONE]: 0.048,
       },
-      crits: {
-        hull: 1,
-        reactor: 1,
-      },
+      crits: { hull: 1, reactor: 1 },
     },
   },
 } as const;
@@ -271,6 +263,16 @@ export function createShip(config: {
     $sprite({ id: "eng-c", src: "images/thrust.png", size: [177, 148], offset: [-220, 0], layer: 1, opacity: 0.3 }),
     $sprite({ id: "eng-l", src: "images/thrust.png", size: [130, 109], offset: [-210, 38], layer: 1, opacity: 0.3 }),
     $sprite({ id: "eng-r", src: "images/thrust.png", size: [130, 109], offset: [-210, -38], layer: 1, opacity: 0.3 }),
+    $animatedSprite({
+      id: "sparks",
+      src: "images/radiator-sparks.png",
+      durationMs: 500,
+      spriteSize: [64, 64],
+      size: [72, 72],
+      offset: [-92, 15],
+      layer: 3,
+      opacity: 0,
+    }),
     $hull(config.hull),
     $reactor(config.reactor),
     $radiator(config.radiator),
@@ -308,11 +310,11 @@ export const shipManager = createSystem({
       const thrusters = getEntityComponent(ship, $thrusters)!;
       const shield = getEntityComponent(ship, $shield)!;
       const oxygen = getEntityComponent(ship, $oxygen)!;
-      const reactorGlowSprite = getEntityComponent(ship, $sprite, { id: "glow" })!;
-      const shieldSprite = getEntityComponent(ship, $sprite, { id: "shield" })!;
-      const engineCSprite = getEntityComponent(ship, $sprite, { id: "eng-c" })!;
-      const engineLSprite = getEntityComponent(ship, $sprite, { id: "eng-l" })!;
-      const engineRSprite = getEntityComponent(ship, $sprite, { id: "eng-r" })!;
+      const reactorGlowSprite = getEntityComponent(ship, $sprite, "glow")!;
+      const shieldSprite = getEntityComponent(ship, $sprite, "shield")!;
+      const engineCSprite = getEntityComponent(ship, $sprite, "eng-c")!;
+      const engineLSprite = getEntityComponent(ship, $sprite, "eng-l")!;
+      const engineRSprite = getEntityComponent(ship, $sprite, "eng-r")!;
 
       reactor.powerDemand =
         thrusters.powerDemand +
@@ -349,7 +351,8 @@ export const shipManager = createSystem({
           const currentPower = Math.min(radiator.powerDemand, availablePower);
           radiator.currentPower = lerp(radiator.currentPower, currentPower, dt);
 
-          radiator.efficiency = radiator.coolingRateMultiplier * (radiator.currentPower / radiator.maxPower);
+          const radiatorCoolingRateMultiplier = radiator.faulty ? 0.5 : 1;
+          radiator.efficiency = radiatorCoolingRateMultiplier * (radiator.currentPower / radiator.maxPower);
           radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
           systemOperatingPower = radiator.currentPower;
         } else if (sys === ShipSystem.THRUSTERS) {
@@ -458,6 +461,14 @@ export const shipManager = createSystem({
       for (const ship of entities) {
         const radiator = getEntityComponent(ship, $radiator)!;
         radiator.powerDemand = data as number;
+      }
+    },
+    [ShipEvent.TOGGLE_RADIATOR_FAULT]: ({ data, entities }) => {
+      for (const ship of entities) {
+        const radiator = getEntityComponent(ship, $radiator)!;
+        const sparks = getEntityComponent(ship, $animatedSprite, "sparks")!;
+        radiator.faulty = data as boolean;
+        sparks.opacity = radiator.faulty ? 1 : 0;
       }
     },
     [ShipEvent.SET_THRUSTERS_POWER_DEMAND]: ({ data, entities }) => {

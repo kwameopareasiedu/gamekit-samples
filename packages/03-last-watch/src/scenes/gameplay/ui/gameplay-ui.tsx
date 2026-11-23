@@ -87,7 +87,7 @@ export const gameplayUIState: {
     maxCoolingRate: 0,
     coolingRate: 0,
     efficiency: 0,
-    coolingRateMultiplier: 0,
+    faulty: false,
   },
   thrusters: {
     maxPower: 0,

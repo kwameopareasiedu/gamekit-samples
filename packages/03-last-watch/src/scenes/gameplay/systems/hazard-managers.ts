@@ -58,9 +58,8 @@ void main() {
 
 const $meteorite = createComponentFactory({
   name: "meteorite",
-  get: (args: { target: [number, number]; dir: [number, number]; speed: number; damage: number }) => {
-    return { ...args, lifetime: 10 };
-  },
+  get: (args: { target: [number, number]; dir: [number, number]; speed: number; damage: number; lifetime: number }) =>
+    args,
   deps: [$transform],
 });
 
@@ -69,13 +68,16 @@ const $solarFlare = createComponentFactory({
   get: (args: { reactorHeatMultiplier: number; shieldDischargeMultiplier: number; lifetime: number }) => args,
 });
 
-const $radiatorFaultMarker = createComponentFactory({ name: "radiator-fault-marker", get: () => ({}) });
+const $radiatorFault = createComponentFactory({
+  name: "radiator-fault",
+  get: (args: { lifetime: number }) => args,
+});
 
 const $dustCloudMarker = createComponentFactory({ name: "dust-cloud-marker", get: () => ({}) });
 
 export const hazardScheduler = createSystem({
   name: "hazard-scheduler",
-  updateIntervalMs: 20000,
+  updateIntervalMs: 5000,
   createState() {
     return {
       ship: null as Entity | null,
@@ -103,18 +105,12 @@ export const hazardScheduler = createSystem({
         ["critical", 0.85 * reactor.maxHeat],
       ]);
 
-      const radiatorCondition = categorize(radiator.coolingRateMultiplier, [
-        ["normal", 0],
-        ["faulty", 1],
-      ]);
-
       const weights = { ...config.weights };
 
       // If radiator is already faulty, prevent another fault
-      if (radiatorCondition === "faulty") {
-        const weightReduction = weights.RADIATOR_FAULT;
-        weights.RADIATOR_FAULT -= weightReduction;
-        weights.NONE += weightReduction;
+      if (radiator.faulty) {
+        weights.NONE += weights.RADIATOR_FAULT;
+        delete (weights as Partial<typeof weights>).RADIATOR_FAULT;
       }
 
       // If hull is critical, reduce probability of meteorite impact
@@ -134,16 +130,16 @@ export const hazardScheduler = createSystem({
       // Select a random threshold and stack up the hazard weights
       const selectThreshold = randFloat(0, 1);
       const weightEntries = Object.entries(weights);
-      let cumulativeWeight = 0;
       let hazard: ShipHazard = ShipHazard.NONE;
+      let cumulativeWeight = 0;
 
       for (const [type, weight] of weightEntries) {
         cumulativeWeight += weight;
 
         // Select first hazard type which causes the cumulative to exceed the threshold
         if (cumulativeWeight >= selectThreshold) {
-          hazard = type as ShipHazard;
           debug(`${type} - ${cumulativeWeight.toFixed(2)}/${selectThreshold.toFixed(2)}`);
+          hazard = type as ShipHazard;
           break;
         }
       }
@@ -201,12 +197,13 @@ export const meteoriteManager = createSystem({
         const dir = vectorNorm([target[0] - start[0], target[1] - start[1]]);
         const damage = randFloat(500, 1600);
         const speed = randFloat(250, 500);
+        const lifetime = 10;
 
         addEntity(
           createEntity("meteorite", [
             $transform({ pos: start, scale: [0.1, 0.1] }),
             $sprite({ src: "images/meteorite.png", layer: 4, size: [205, 184] }),
-            $meteorite({ damage, target, dir, speed }),
+            $meteorite({ damage, target, dir, speed, lifetime }),
           ]),
         );
       }
@@ -283,6 +280,35 @@ export const solarFlareManager = createSystem({
             $solarFlare({ reactorHeatMultiplier: 1.5, shieldDischargeMultiplier: 10.5, lifetime }),
           ]),
         );
+      }
+    },
+  },
+});
+
+export const radiatorFaultManager = createSystem({
+  name: "radiator-fault-manager",
+  deps: [$radiatorFault],
+  update({ entities }) {
+    for (const radiatorFault of entities) {
+      const markerComponent = getEntityComponent(radiatorFault, $radiatorFault)!;
+      const dt = getTimeDelta();
+
+      markerComponent.lifetime -= dt;
+
+      if (markerComponent.lifetime <= 0) {
+        removeEntity(radiatorFault);
+        emitEvent(ShipEvent.TOGGLE_RADIATOR_FAULT, false);
+      }
+    }
+  },
+  react: {
+    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
+      const hazard = data as ShipHazard;
+
+      if (hazard === ShipHazard.RADIATOR_FAULT) {
+        const lifetime = randFloat(5, 14);
+        addEntity(createEntity("radiator-fault", [$transform(), $radiatorFault({ lifetime })]));
+        emitEvent(ShipEvent.TOGGLE_RADIATOR_FAULT, true);
       }
     },
   },
