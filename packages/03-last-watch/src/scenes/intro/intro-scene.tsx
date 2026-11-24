@@ -22,7 +22,7 @@ const humAudio = createEntity("spaceship-hum", [
 export const introScene = createScene({
   name: "intro",
   assets: [
-    { src: "main-menu-backdrop.png", type: "image" },
+    { src: "images/menu-backdrop.png", type: "image" },
     { src: "audio/spaceship-hum.mp3", type: "audio" },
     { src: "audio/esr-report.mp3", type: "audio" },
     { src: "audio/medical-report.mp3", type: "audio" },
