@@ -1,4 +1,4 @@
-import { createSystem } from "gamekit-engine/core/system";
+import { createSystem, DefaultSystemEvent } from "gamekit-engine/core/system";
 import {
   $hazards,
   $hull,
@@ -72,7 +72,7 @@ const $solarFlare = createComponentFactory({
 
 const $radiatorFault = createComponentFactory({
   name: "radiator-fault",
-  get: (args: { lifetime: number }) => args,
+  get: () => ({}),
 });
 
 const $dustCloud = createComponentFactory({
@@ -167,13 +167,13 @@ export const hazardScheduler = createSystem({
     [ShipEvent.MISSION_FAILED]: ({ state }) => {
       state.ship = null;
     },
-    ["gamekit::add-entity"]: ({ data, state }) => {
+    [DefaultSystemEvent.ADD_ENTITY]: ({ data, state }) => {
       const entity = data as Entity;
 
       if (getEntityComponent(entity, $dustCloud)) state.dustCloudPresent = true;
       if (getEntityComponent(entity, $solarFlare)) state.solarFlareActive = true;
     },
-    ["gamekit::remove-entity"]: ({ data, state }) => {
+    [DefaultSystemEvent.REMOVE_ENTITY]: ({ data, state }) => {
       const entity = data as Entity;
 
       if (getEntityComponent(entity, $dustCloud)) state.dustCloudPresent = false;
@@ -313,27 +313,18 @@ export const solarFlareManager = createSystem({
 export const radiatorFaultManager = createSystem({
   name: "radiator-fault-manager",
   deps: [$radiatorFault],
-  update({ entities }) {
-    for (const radiatorFault of entities) {
-      const markerComponent = getEntityComponent(radiatorFault, $radiatorFault)!;
-      const dt = getTimeDelta();
-
-      markerComponent.lifetime -= dt;
-
-      if (markerComponent.lifetime <= 0) {
-        removeEntity(radiatorFault);
-        emitEvent(ShipEvent.TOGGLE_RADIATOR_FAULT, false);
-      }
-    }
-  },
   react: {
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
+    [ShipEvent.ANNOUNCE_HAZARD]: ({ data, entities }) => {
       const hazard = data as ShipHazard;
 
       if (hazard === ShipHazard.RADIATOR_FAULT) {
-        const lifetime = randFloat(5, 14);
-        addEntity(createEntity("radiator-fault", [$transform(), $radiatorFault({ lifetime })]));
+        addEntity(createEntity("radiator-fault", [$transform(), $radiatorFault()]));
         emitEvent(ShipEvent.TOGGLE_RADIATOR_FAULT, true);
+      } else {
+        for (const radiatorFault of entities) {
+          removeEntity(radiatorFault);
+          emitEvent(ShipEvent.TOGGLE_RADIATOR_FAULT, false);
+        }
       }
     },
   },

@@ -10,7 +10,7 @@ const humAudio = createEntity("spaceship-hum", [
   $transform(),
   $audioSource({
     src: "audio/spaceship-hum.mp3",
-    autoPlay: true,
+    autoplay: true,
     loop: true,
     effects: [
       { id: "vol", type: "gain", gain: 0.15 },

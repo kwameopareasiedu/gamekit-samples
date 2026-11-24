@@ -9,6 +9,7 @@ import {
 } from "@/scenes/gameplay/systems/hazard-managers.ts";
 import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
+import { audioManager } from "@/scenes/gameplay/systems/audio-manager.ts";
 
 export function createGameplayScene() {
   return createScene({
@@ -25,6 +26,10 @@ export function createGameplayScene() {
       { src: "images/meteorite.png", type: "image" },
       { src: "images/radiator-sparks.png", type: "image" },
       { src: "images/dust-cloud.png", type: "image" },
+      { src: "audio/spaceship-hum.mp3", type: "audio" },
+      { src: "audio/major-warning-beep.mp3", type: "audio" },
+      { src: "audio/minor-warning-beep.mp3", type: "audio" },
+      { src: "audio/space-engine.mp3", type: "audio" },
     ],
     entities: { ship: createShip(shipConfigs.standard) },
     systems: [
@@ -35,6 +40,7 @@ export function createGameplayScene() {
       solarFlareManager,
       radiatorFaultManager,
       dustCloudManager,
+      audioManager,
     ],
     ui: gameplayUI,
   });

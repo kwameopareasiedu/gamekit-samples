@@ -8,7 +8,7 @@ export function createProbe(args: { pos: [number, number]; audio: "distress" | "
     $audioSource({
       src: args.audio === "distress" ? "probe01.mp3" : args.audio === "info" ? "probe00.mp3" : "",
       loop: true,
-      autoPlay: true,
+      autoplay: true,
       spatial: {
         minDistance: 10,
         maxDistance: 2000,

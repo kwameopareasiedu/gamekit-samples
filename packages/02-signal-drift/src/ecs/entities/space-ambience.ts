@@ -6,7 +6,7 @@ export const spaceAmbience = createEntity("space-ambience", [
   $audioSource({
     src: "space-ambience.mp3",
     loop: true,
-    autoPlay: true,
+    autoplay: true,
     effects: [
       { id: "vol", type: "gain", gain: 0.3 },
       { id: "lp", type: "lowpass", cutoff: 5000 },
