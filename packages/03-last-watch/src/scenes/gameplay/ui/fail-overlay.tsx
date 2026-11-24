@@ -1,14 +1,14 @@
-import { gameplayUIState } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { cn } from "gamekit-engine/utils/helpers";
 import { FailReason } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { loadScene } from "gamekit-engine/core/app";
 import { createGameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
+import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 
 export function FailOverlay() {
-  if (!gameplayUIState.failReason) return null;
+  if (!gameplayUI.state.failReason) return null;
 
   const [failReasonLabel, failReasonDescription] = (() => {
-    switch (gameplayUIState.failReason) {
+    switch (gameplayUI.state.failReason) {
       case FailReason.OXYGEN_DEPLETED:
         return [
           "CREW OXYGEN DEPLETED",

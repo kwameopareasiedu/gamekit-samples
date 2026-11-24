@@ -2,8 +2,8 @@ import { cn } from "gamekit-engine/utils/helpers";
 import { Img, SVG } from "gamekit-engine/prefabs/ui";
 import { ShipHazard, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
-import { gameplayUIState } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { state } from "gamekit-engine/core/ui";
+import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 
 enum Display {
   SYSTEMS = "SYS",
@@ -30,10 +30,10 @@ const manualPages = [
 export function ControlPanel() {
   const [display, setDisplay] = state(Display.SYSTEMS);
   const [manualPageIndex, setManualPageIndex] = state(-1);
-  const { radiator, shield, oxygen, thrusters } = gameplayUIState;
-  const hazardIsMeteoriteImpact = gameplayUIState.hazard === ShipHazard.METEORITE_IMPACT;
-  const hazardIsSolarFlare = gameplayUIState.hazard === ShipHazard.SOLAR_FLARE;
-  const hazardIsDustCloud = gameplayUIState.hazard === ShipHazard.DUST_CLOUD;
+  const { radiator, shield, oxygen, thrusters } = gameplayUI.state;
+  const hazardIsMeteoriteImpact = gameplayUI.state.hazard === ShipHazard.METEORITE_IMPACT;
+  const hazardIsSolarFlare = gameplayUI.state.hazard === ShipHazard.SOLAR_FLARE;
+  const hazardIsDustCloud = gameplayUI.state.hazard === ShipHazard.DUST_CLOUD;
 
   const handleChangeDisplay = (disp: Display) => {
     if (disp !== display) {
@@ -276,7 +276,7 @@ function Switch({ on, label, onChange }: SwitchProps) {
 }
 
 function SystemsDisplay() {
-  const { hull, reactor, radiator, shield, oxygen, thrusters } = gameplayUIState;
+  const { hull, reactor, radiator, shield, oxygen, thrusters } = gameplayUI.state;
   const hullLowStrength = hull.strength / hull.maxStrength < 0.5;
   const hullCriticalStrength = hull.strength / hull.maxStrength < 0.2;
   const reactorOverheat = reactor.heat > reactor.heatTolerance;
@@ -395,7 +395,7 @@ function EmergencyOperatingManualDisplay({ pageIndex }: EmergencyOperatingManual
 }
 
 function InfoDisplay() {
-  const thrusters = gameplayUIState.thrusters;
+  const thrusters = gameplayUI.state.thrusters;
   const progress = (100 * (thrusters.maxDistanceToRelay - thrusters.distanceToRelay)) / thrusters.maxDistanceToRelay;
 
   return (

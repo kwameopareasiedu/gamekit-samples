@@ -175,9 +175,9 @@ export const $oxygen = createComponentFactory({
     /* Current oxygen levels */
     level: 4000,
     /* Minimum oxygen consumption rate (Normal if no hull breach) */
-    minConsumptionRate: 9,
+    minConsumptionRate: 240,
     /* Minimum oxygen consumption rate (Normal if hull breach) */
-    maxConsumptionRate: 25,
+    maxConsumptionRate: 250,
     /* Oxygen discharge rate (minConsumptionRate + Math.max(0, 2 * (1 - hull.integrity) * minConsumptionRate)) */
     consumptionRate: 0,
   }),
