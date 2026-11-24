@@ -9,7 +9,7 @@ import { $thrusters, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts
 const TILE_SIZE = 1536;
 const TILE_LENGTH_X = 3;
 const TILE_LENGTH_Y = 2;
-const SPEED_MULTIPLIER = 150;
+export const BACKDROP_SPEED_MULTIPLIER = 150;
 
 const $marker = createComponentFactory({
   name: "backdrop-marker",
@@ -37,7 +37,7 @@ export const backdropManager = createSystem({
     for (const backdrop of entities) {
       const tx = getEntityComponent(backdrop, $transform)!;
 
-      tx.pos[0] -= state.speed * SPEED_MULTIPLIER * dt;
+      tx.pos[0] -= state.speed * BACKDROP_SPEED_MULTIPLIER * dt;
 
       if (tx.pos[0] < -TILE_LENGTH_X * TILE_SIZE) {
         tx.pos[0] += 2 * TILE_LENGTH_X * TILE_SIZE;

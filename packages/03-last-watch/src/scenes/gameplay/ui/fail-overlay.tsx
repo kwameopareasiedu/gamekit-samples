@@ -28,11 +28,11 @@ export function FailOverlay() {
 
   return (
     <>
-      <div class="fixed top-0 left-0 size-full bg-black/75 z-9 backdrop-blur-sm" />
+      <div class="fixed top-0 left-0 size-full z-100 backdrop-blur-sm" />
 
       <div
         class={cn(
-          "fixed top-1/2 left-1/2 -translate-1/2 w-xl z-10 p-2 bg-linear-to-br from-[#587184] to-[#2d3b45] rounded",
+          "fixed top-1/2 left-1/2 -translate-1/2 w-xl z-101 p-2 bg-linear-to-br from-[#587184] to-[#2d3b45] rounded",
           "border border-t-[#8193a0] border-l-[#8193a0] border-r-[#35494B] border-b-[#35494B]",
         )}>
         <div class="relative p-2 bg-[#6c8695] rounded overflow-hidden">

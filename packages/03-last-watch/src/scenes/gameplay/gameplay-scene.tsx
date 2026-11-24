@@ -1,6 +1,7 @@
 import { createScene } from "gamekit-engine/core/scene";
 import { createShip, shipConfigs, shipManager } from "@/scenes/gameplay/systems/ship-manager.ts";
 import {
+  dustCloudManager,
   hazardScheduler,
   meteoriteManager,
   radiatorFaultManager,
@@ -23,9 +24,18 @@ export function createGameplayScene() {
       { src: "images/nebula.png", type: "image" },
       { src: "images/meteorite.png", type: "image" },
       { src: "images/radiator-sparks.png", type: "image" },
+      { src: "images/dust-cloud.png", type: "image" },
     ],
     entities: { ship: createShip(shipConfigs.standard) },
-    systems: [backdropManager, shipManager, hazardScheduler, meteoriteManager, solarFlareManager, radiatorFaultManager],
+    systems: [
+      backdropManager,
+      shipManager,
+      hazardScheduler,
+      meteoriteManager,
+      solarFlareManager,
+      radiatorFaultManager,
+      dustCloudManager,
+    ],
     ui: gameplayUI,
   });
 }

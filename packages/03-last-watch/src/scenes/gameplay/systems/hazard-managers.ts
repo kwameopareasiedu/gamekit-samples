@@ -5,6 +5,7 @@ import {
   $radiator,
   $reactor,
   $shield,
+  $thrusters,
   ShipEvent,
   ShipHazard,
 } from "@/scenes/gameplay/systems/ship-manager.ts";
@@ -17,6 +18,7 @@ import { $sprite, $transform } from "gamekit-engine/prefabs/component";
 import { getResolution } from "gamekit-engine/core/app";
 import { loadShader, setActiveShader, setShaderUniform } from "gamekit-engine/core/renderer";
 import { stopTransition, Transition } from "gamekit-engine/utils/transition";
+import { BACKDROP_SPEED_MULTIPLIER } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 
 const BLOOM_FRAG_SHADER = `#version 300 es
 precision highp float;
@@ -73,14 +75,19 @@ const $radiatorFault = createComponentFactory({
   get: (args: { lifetime: number }) => args,
 });
 
-const $dustCloudMarker = createComponentFactory({ name: "dust-cloud-marker", get: () => ({}) });
+const $dustCloud = createComponentFactory({
+  name: "dust-cloud",
+  get: (args: { damage: number }) => args,
+});
 
 export const hazardScheduler = createSystem({
   name: "hazard-scheduler",
-  updateIntervalMs: 5000,
+  updateIntervalMs: 20000,
   createState() {
     return {
       ship: null as Entity | null,
+      solarFlareActive: false,
+      dustCloudPresent: false,
     };
   },
   start() {
@@ -120,11 +127,17 @@ export const hazardScheduler = createSystem({
         weights.NONE += weightReduction;
       }
 
-      // If reactor is critical, reduce probability of solar flare
-      if (reactorCondition === "critical") {
+      // If reactor is critical or dust cloud is active, reduce probability of solar flare
+      if (reactorCondition === "critical" || state.dustCloudPresent) {
         const weightReduction = weights.SOLAR_FLARE * (1 - config.crits.reactor);
         weights.SOLAR_FLARE -= weightReduction;
         weights.NONE += weightReduction;
+      }
+
+      // If dust cloud is present or solar flare is active, prevent another dust cloud
+      if (state.dustCloudPresent || state.solarFlareActive) {
+        weights.NONE += weights.DUST_CLOUD;
+        delete (weights as Partial<typeof weights>).DUST_CLOUD;
       }
 
       // Select a random threshold and stack up the hazard weights
@@ -154,6 +167,18 @@ export const hazardScheduler = createSystem({
     [ShipEvent.MISSION_FAILED]: ({ state }) => {
       state.ship = null;
     },
+    ["gamekit::add-entity"]: ({ data, state }) => {
+      const entity = data as Entity;
+
+      if (getEntityComponent(entity, $dustCloud)) state.dustCloudPresent = true;
+      if (getEntityComponent(entity, $solarFlare)) state.solarFlareActive = true;
+    },
+    ["gamekit::remove-entity"]: ({ data, state }) => {
+      const entity = data as Entity;
+
+      if (getEntityComponent(entity, $dustCloud)) state.dustCloudPresent = false;
+      if (getEntityComponent(entity, $solarFlare)) state.solarFlareActive = false;
+    },
   },
 });
 
@@ -162,7 +187,7 @@ export const meteoriteManager = createSystem({
   deps: [$meteorite],
   createState() {
     return {
-      hitThreshold: 1000,
+      hitThreshold: 150,
     };
   },
   update({ entities, state }) {
@@ -193,7 +218,7 @@ export const meteoriteManager = createSystem({
       if (hazard === ShipHazard.METEORITE_IMPACT) {
         const res = getResolution();
         const start = [randFloat(0.75, 1.25) * res[0], randFloat(-0.5, 0.5) * res[0]] as [number, number];
-        const target = [randFloat(-200, 200), randFloat(-60, 60)] as [number, number];
+        const target = [randFloat(-180, 180), randFloat(-40, 40)] as [number, number];
         const dir = vectorNorm([target[0] - start[0], target[1] - start[1]]);
         const damage = randFloat(500, 1600);
         const speed = randFloat(250, 500);
@@ -277,7 +302,7 @@ export const solarFlareManager = createSystem({
         addEntity(
           createEntity("solar-flare", [
             $transform(),
-            $solarFlare({ reactorHeatMultiplier: 1.5, shieldDischargeMultiplier: 10.5, lifetime }),
+            $solarFlare({ reactorHeatMultiplier: 4, shieldDischargeMultiplier: 10.5, lifetime }),
           ]),
         );
       }
@@ -314,70 +339,62 @@ export const radiatorFaultManager = createSystem({
   },
 });
 
+export const dustCloudManager = createSystem({
+  name: "dust-cloud-manager",
+  deps: [$dustCloud],
+  createState() {
+    return {
+      shipVelocity: 0,
+      shipVelocityRatio: 0,
+    };
+  },
+  update({ entities, state }) {
+    for (const dustCloud of entities) {
+      const { pos } = getEntityComponent(dustCloud, $transform)!;
+      const { size } = getEntityComponent(dustCloud, $sprite)[0];
+      const { damage: maxDamage } = getEntityComponent(dustCloud, $dustCloud)!;
+      const dt = getTimeDelta();
+
+      pos[0] -= state.shipVelocity * BACKDROP_SPEED_MULTIPLIER * dt;
+
+      if (pos[0] - size[0] / 2 < 0 && pos[0] + size[0] / 2 > 0) {
+        const damage = maxDamage * Math.pow(state.shipVelocityRatio, 2) * dt;
+        emitEvent(ShipEvent.APPLY_DAMAGE, damage);
+      }
+
+      if (pos[0] < -size[0]) removeEntity(dustCloud);
+    }
+  },
+  react: {
+    [ShipEvent.SYSTEMS_UPDATED]: ({ data: ship, state }) => {
+      const thrusters = getEntityComponent(ship, $thrusters)!;
+      state.shipVelocity = thrusters.velocity;
+      state.shipVelocityRatio = thrusters.velocity / thrusters.maxVelocity;
+    },
+    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
+      const hazard = data as ShipHazard;
+
+      if (hazard === ShipHazard.DUST_CLOUD) {
+        const res = getResolution();
+        const originalSize = [1920, 600] as const;
+        const aspectRatio = originalSize[0] / originalSize[1];
+        const size = [aspectRatio * res[1], res[1]] as [number, number];
+        const x = 0.5 * res[0] + 1920;
+
+        addEntity(
+          createEntity("dust-cloud", [
+            $transform({ pos: [x, 0] }),
+            $sprite({ src: "images/dust-cloud.png", size, layer: 5, opacity: 0.65 }),
+            $dustCloud({ damage: 150 }),
+          ]),
+        );
+      }
+    },
+  },
+});
+
 function categorize<const T extends [string, number]>(value: number, categories: T[]): T[0] {
   const descCategories = categories.toSorted((a, b) => b[1] - a[1]);
   for (const [label, start] of descCategories) if (value >= start) return label;
   throw new Error("invalid categories");
 }
-
-// function createRadiatorFaultHazard() {
-//   return {
-//     type: "radiator-fault",
-//     active: true,
-//     delay: 0,
-//     onstart(ship) {
-//       const radiator = getEntityComponent(ship, $radiator)!;
-//       radiator.coolingRateMultiplier = 0.5;
-//     },
-//     onend(ship) {
-//       const radiator = getEntityComponent(ship, $radiator)!;
-//       radiator.coolingRateMultiplier = 1;
-//     },
-//   } satisfies Hazard as Hazard;
-// }
-//
-// function createSolarFlareHazard(reactorHeatingRateMultiplier: number, shieldDischargeRateMultiplier: number) {
-//   return {
-//     type: "solar-flare",
-//     active: false,
-//     delay: 5,
-//     onstart(ship) {
-//       const shield = getEntityComponent(ship, $shield)!;
-//       shield.dischargeRateMultiplier = shieldDischargeRateMultiplier;
-//     },
-//     onupdate(ship) {
-//       const shield = getEntityComponent(ship, $shield)!;
-//       const reactor = getEntityComponent(ship, $reactor)!;
-//
-//       reactor.heatingRateMultiplier = shield.strength <= 0 ? reactorHeatingRateMultiplier : 1;
-//     },
-//     onend(ship) {
-//       const reactor = getEntityComponent(ship, $reactor)!;
-//       const shield = getEntityComponent(ship, $shield)!;
-//       reactor.heatingRateMultiplier = 1;
-//       shield.dischargeRateMultiplier = 1;
-//     },
-//   } satisfies Hazard as Hazard;
-// }
-//
-// function createDustCloudHazard(maxDamage: number) {
-//   return {
-//     type: "dust-cloud",
-//     active: false,
-//     delay: 5,
-//     onupdate(ship) {
-//       const dt = getTimeDelta();
-//       const hull = getEntityComponent(ship, $hull)!;
-//       const shield = getEntityComponent(ship, $shield)!;
-//       const thrusters = getEntityComponent(ship, $thrusters)!;
-//       const velRatio = thrusters.velocity / thrusters.maxVelocity;
-//       const damage = Math.pow(velRatio, 1.5) * maxDamage;
-//
-//       if (shield.strength > 0) {
-//         shield.strength = Math.max(0, shield.strength - damage * dt);
-//       } else if (hull.strength > 0) {
-//         hull.strength = Math.max(0, hull.strength - damage * dt);
-//       }
-//     },
-//   } satisfies Hazard as Hazard;
-// }
