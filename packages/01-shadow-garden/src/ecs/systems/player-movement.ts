@@ -1,6 +1,6 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { $transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/core/prefabs";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { KEY_A, KEY_D, KEY_S, KEY_W, keyHeld } from "gamekit-engine/core/input";

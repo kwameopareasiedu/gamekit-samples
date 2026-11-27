@@ -4,7 +4,7 @@ import { createPlayback, disposePlayback, startPlayback } from "gamekit-engine/c
 import { cn } from "gamekit-engine/utils/helpers";
 import { emitEvent, scheduleTask } from "gamekit-engine/core/scene";
 import { loadScene } from "gamekit-engine/core/app";
-import { Img } from "gamekit-engine/prefabs/ui";
+import { Img } from "gamekit-engine/core/prefabs";
 
 export const introUI = createUI({
   get() {

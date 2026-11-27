@@ -1,6 +1,6 @@
 import { beginTransition, createScene } from "gamekit-engine/core/scene";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
-import { $audioSource, $transform } from "gamekit-engine/prefabs/component";
+import { $audioSource, $transform } from "gamekit-engine/core/prefabs";
 import { createSystem } from "gamekit-engine/core/system";
 import { getTransitionState, getTransitionValue, Transition } from "gamekit-engine/utils/transition";
 import { introUI } from "@/scenes/intro/ui/intro-ui.tsx";

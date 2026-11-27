@@ -1,6 +1,6 @@
 import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity } from "gamekit-engine/core/entity";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 
 export const $playerMarker = createComponentFactory({
   name: "player-marker",

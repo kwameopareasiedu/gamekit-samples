@@ -1,7 +1,7 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { $safeZoneMarker } from "@/ecs/components/safe-zone-marker.ts";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { $transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/core/prefabs";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { randFloat, Vector2, vectorDistance } from "gamekit-engine/utils/math";
 import { getResolution } from "gamekit-engine/core/app";

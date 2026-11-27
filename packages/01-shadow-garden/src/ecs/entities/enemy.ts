@@ -1,5 +1,5 @@
 import { createEntity } from "gamekit-engine/core/entity";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 
 import { $enemyMarker } from "@/ecs/components/enemy-marker.ts";
 

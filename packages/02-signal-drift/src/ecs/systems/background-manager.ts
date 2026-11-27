@@ -1,7 +1,7 @@
 import { createSystem } from "gamekit-engine/core/system";
 import { createEntity } from "gamekit-engine/core/entity";
 import { getCamera } from "gamekit-engine/core/camera";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 import { addEntity } from "gamekit-engine/core/scene";
 import { createComponentFactory } from "gamekit-engine/core/component";
 

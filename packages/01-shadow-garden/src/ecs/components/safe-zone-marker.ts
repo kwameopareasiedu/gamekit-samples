@@ -1,5 +1,5 @@
 import { createComponentFactory } from "gamekit-engine/core/component";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 
 export const $safeZoneMarker = createComponentFactory({
   name: "safe-zone-marker",

@@ -2,7 +2,7 @@ import { createComponentFactory } from "gamekit-engine/core/component";
 import { createEntity, getEntityComponent } from "gamekit-engine/core/entity";
 import { addEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { $thrusters, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 

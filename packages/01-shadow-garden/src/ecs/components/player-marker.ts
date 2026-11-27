@@ -1,6 +1,6 @@
 import { $health } from "@/ecs/components/health.ts";
 import { createComponentFactory } from "gamekit-engine/core/component";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 
 export const $playerMarker = createComponentFactory({
   name: "player-marker",

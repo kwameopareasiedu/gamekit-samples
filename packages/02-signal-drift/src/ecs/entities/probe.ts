@@ -1,5 +1,5 @@
 import { createEntity } from "gamekit-engine/core/entity";
-import { $audioSource, $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $audioSource, $sprite, $transform } from "gamekit-engine/core/prefabs";
 
 export function createProbe(args: { pos: [number, number]; audio: "distress" | "info" }) {
   return createEntity("probe", [

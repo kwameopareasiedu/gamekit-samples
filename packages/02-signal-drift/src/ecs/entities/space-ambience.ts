@@ -1,5 +1,5 @@
 import { createEntity } from "gamekit-engine/core/entity";
-import { $audioSource, $transform } from "gamekit-engine/prefabs/component";
+import { $audioSource, $transform } from "gamekit-engine/core/prefabs";
 
 export const spaceAmbience = createEntity("space-ambience", [
   $transform(),

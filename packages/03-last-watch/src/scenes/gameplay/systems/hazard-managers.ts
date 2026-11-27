@@ -14,7 +14,7 @@ import { debug, getTimeDelta } from "gamekit-engine/utils/helpers";
 import { addEntity, beginTransition, emitEvent, removeEntity } from "gamekit-engine/core/scene";
 import { randFloat, vectorNorm, vectorSqrDistance } from "gamekit-engine/utils/math";
 import { createComponentFactory } from "gamekit-engine/core/component";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 import { getResolution } from "gamekit-engine/core/app";
 import { loadShader, setActiveShader, setShaderUniform } from "gamekit-engine/core/renderer";
 import { stopTransition, Transition } from "gamekit-engine/utils/transition";

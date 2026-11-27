@@ -1,5 +1,5 @@
 import { createEntity } from "gamekit-engine/core/entity";
-import { $sprite, $transform } from "gamekit-engine/prefabs/component";
+import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 import { $health } from "@/ecs/components/health.ts";
 import { $playerMarker } from "@/ecs/components/player-marker.ts";
 

@@ -1,5 +1,5 @@
 import { cn } from "gamekit-engine/utils/helpers";
-import { Img, SVG } from "gamekit-engine/prefabs/ui";
+import { Img, SVG } from "gamekit-engine/core/prefabs";
 import { ShipHazard, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { state } from "gamekit-engine/core/ui";

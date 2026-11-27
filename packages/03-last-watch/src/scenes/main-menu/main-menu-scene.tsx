@@ -3,7 +3,7 @@ import { createScene } from "gamekit-engine/core/scene";
 import { createUI, onmount, state } from "gamekit-engine/core/ui";
 import { cn } from "gamekit-engine/utils/helpers";
 import { introScene } from "@/scenes/intro/intro-scene.tsx";
-import { Img } from "gamekit-engine/prefabs/ui";
+import { Img } from "gamekit-engine/core/prefabs";
 import { getViewport } from "gamekit-engine/core/renderer";
 
 export const mainMenuScene = createScene({

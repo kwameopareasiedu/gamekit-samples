@@ -3,7 +3,7 @@ import { $playerMarker } from "@/ecs/entities/player.ts";
 import { KEY_DOWN, KEY_LEFT, KEY_RIGHT, KEY_UP, keyHeld } from "gamekit-engine/core/input";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { $transform } from "gamekit-engine/prefabs/component";
+import { $transform } from "gamekit-engine/core/prefabs";
 import { cos, isPracticallyZero, lerp, sin } from "gamekit-engine/utils/math";
 import { focusCamera, orientCamera } from "gamekit-engine/core/camera";
 import { orientListener } from "gamekit-engine/core/audio";
