@@ -11,10 +11,10 @@ import {
 } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { createEntity, Entity, getEntityComponent } from "gamekit-engine/core/entity";
 import { debug, getTimeDelta } from "gamekit-engine/utils/helpers";
-import { addEntity, beginTransition, emitEvent, removeEntity } from "gamekit-engine/core/scene";
+import { addEntity, beginTransition, emitEvent, removeEntity, scheduleTask } from "gamekit-engine/core/scene";
 import { randFloat, vectorNorm, vectorSqrDistance } from "gamekit-engine/utils/math";
 import { createComponentFactory } from "gamekit-engine/core/component";
-import { $sprite, $transform } from "gamekit-engine/core/prefabs";
+import { $animatedSprite, $sprite, $transform } from "gamekit-engine/core/prefabs";
 import { getResolution } from "gamekit-engine/core/app";
 import { loadShader, setActiveShader, setShaderUniform } from "gamekit-engine/core/renderer";
 import { stopTransition, Transition } from "gamekit-engine/utils/transition";
@@ -208,6 +208,20 @@ export const meteoriteManager = createSystem({
 
         removeEntity(meteorite);
         emitEvent(ShipEvent.ANNOUNCE_HAZARD, ShipHazard.NONE);
+
+        const impactEntity = createEntity("meterorite-impact", [
+          $transform({ pos: target }),
+          $animatedSprite({
+            src: "images/meteorite-impact.png",
+            durationMs: 500,
+            cell: [64, 64],
+            size: [48, 48],
+            layer: 4,
+          }),
+        ]);
+
+        addEntity(impactEntity);
+        scheduleTask(1500, () => removeEntity(impactEntity));
       }
     }
   },

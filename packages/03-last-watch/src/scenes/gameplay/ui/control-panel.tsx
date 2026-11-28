@@ -54,7 +54,7 @@ export function ControlPanel() {
         <Panel class="flex flex-col justify-center gap-1">
           <HazardIndicator label="METEOR IMPACT" enabled={hazardIsMeteoriteImpact} />
           <HazardIndicator label="SOLAR FLARE" enabled={hazardIsSolarFlare} />
-          <HazardIndicator label="RADIATOR FAULT" enabled={radiator.faulty} />
+          <HazardIndicator label="RADIATOR FAULT" enabled={radiator?.faulty} />
           <HazardIndicator label="DUST CLOUD" enabled={hazardIsDustCloud} />
         </Panel>
 
@@ -85,8 +85,8 @@ export function ControlPanel() {
             label="RADIATOR"
             min={0}
             step={100}
-            max={radiator.maxPower}
-            value={radiator.powerDemand}
+            max={radiator?.maxPower}
+            value={radiator?.powerDemand}
             onChange={(val) => {
               emitEvent(ShipEvent.SET_RADIATOR_POWER_DEMAND, val);
             }}
@@ -96,16 +96,16 @@ export function ControlPanel() {
             label="THRUSTERS"
             min={0}
             step={100}
-            max={thrusters.maxPower}
-            value={thrusters.powerDemand}
+            max={thrusters?.maxPower}
+            value={thrusters?.powerDemand}
             onChange={(val) => {
               emitEvent(ShipEvent.SET_THRUSTERS_POWER_DEMAND, val);
             }}
           />
 
-          <Switch label="SHIELD" on={shield.charging} onChange={() => emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE)} />
+          <Switch label="SHIELD" on={shield?.charging} onChange={() => emitEvent(ShipEvent.TOGGLE_SHIELD_CHARGE)} />
 
-          <Switch label="OXYGEN" on={oxygen.enabled} onChange={() => emitEvent(ShipEvent.TOGGLE_OXYGEN_PRODUCTION)} />
+          <Switch label="OXYGEN" on={oxygen?.enabled} onChange={() => emitEvent(ShipEvent.TOGGLE_OXYGEN_PRODUCTION)} />
         </Panel>
       </div>
     </div>

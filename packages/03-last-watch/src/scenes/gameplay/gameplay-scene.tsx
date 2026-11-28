@@ -24,6 +24,7 @@ export function createGameplayScene() {
       { src: "images/reactor-glow.png", type: "image" },
       { src: "images/nebula.png", type: "image" },
       { src: "images/meteorite.png", type: "image" },
+      { src: "images/meteorite-impact.png", type: "image" },
       { src: "images/radiator-sparks.png", type: "image" },
       { src: "images/dust-cloud.png", type: "image" },
       { src: "audio/spaceship-hum.mp3", type: "audio" },
