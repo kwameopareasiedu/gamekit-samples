@@ -1,9 +1,10 @@
 import { cn } from "gamekit-engine/utils/helpers";
 import { Img, SVG } from "gamekit-engine/core/prefabs";
-import { ShipHazard, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { emitEvent } from "gamekit-engine/core/scene";
 import { state } from "gamekit-engine/core/ui";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
+import { ShipEvent } from "@/scenes/gameplay/models/ship.ts";
+import { Hazard } from "@/scenes/gameplay/models/hazard.ts";
 
 enum Display {
   SYSTEMS = "SYS",
@@ -31,9 +32,9 @@ export function ControlPanel() {
   const [display, setDisplay] = state(Display.SYSTEMS);
   const [manualPageIndex, setManualPageIndex] = state(-1);
   const { radiator, shield, oxygen, thrusters } = gameplayUI.state;
-  const hazardIsMeteoriteImpact = gameplayUI.state.hazard === ShipHazard.METEORITE_IMPACT;
-  const hazardIsSolarFlare = gameplayUI.state.hazard === ShipHazard.SOLAR_FLARE;
-  const hazardIsDustCloud = gameplayUI.state.hazard === ShipHazard.DUST_CLOUD;
+  const hazardIsMeteoriteImpact = gameplayUI.state.hazard === Hazard.METEORITE_IMPACT;
+  const hazardIsSolarFlare = gameplayUI.state.hazard === Hazard.SOLAR_FLARE;
+  const hazardIsDustCloud = gameplayUI.state.hazard === Hazard.DUST_CLOUD;
 
   const handleChangeDisplay = (disp: Display) => {
     if (disp !== display) {

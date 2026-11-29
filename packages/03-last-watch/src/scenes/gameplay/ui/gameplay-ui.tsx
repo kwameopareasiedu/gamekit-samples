@@ -1,5 +1,8 @@
 import { ControlPanel } from "@/scenes/gameplay/ui/control-panel.tsx";
 import { createUI, updateUI } from "gamekit-engine/core/ui";
+import { EffectsOverlay } from "@/scenes/gameplay/ui/effects-overlay.tsx";
+import { getEntityComponent } from "gamekit-engine/core/entity";
+import { FailOverlay } from "@/scenes/gameplay/ui/fail-overlay.tsx";
 import {
   $hull,
   $oxygen,
@@ -9,11 +12,8 @@ import {
   $thrusters,
   FailReason,
   ShipEvent,
-  ShipHazard,
-} from "@/scenes/gameplay/systems/ship-manager.ts";
-import { EffectsOverlay } from "@/scenes/gameplay/ui/effects-overlay.tsx";
-import { getEntityComponent } from "gamekit-engine/core/entity";
-import { FailOverlay } from "@/scenes/gameplay/ui/fail-overlay.tsx";
+} from "@/scenes/gameplay/models/ship.ts";
+import { Hazard } from "@/scenes/gameplay/models/hazard.ts";
 
 export const gameplayUI = createUI({
   createState() {
@@ -25,7 +25,7 @@ export const gameplayUI = createUI({
       shield: ReturnType<typeof $shield>;
       oxygen: ReturnType<typeof $oxygen>;
       failReason: null | FailReason;
-      hazard: ShipHazard;
+      hazard: Hazard;
     };
   },
   get() {

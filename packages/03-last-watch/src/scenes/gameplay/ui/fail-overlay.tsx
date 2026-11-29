@@ -1,8 +1,8 @@
 import { cn } from "gamekit-engine/utils/helpers";
-import { FailReason } from "@/scenes/gameplay/systems/ship-manager.ts";
 import { loadScene } from "gamekit-engine/core/app";
 import { createGameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
+import { FailReason } from "@/scenes/gameplay/models/ship.ts";
 
 export function FailOverlay() {
   if (!gameplayUI.state.failReason) return null;

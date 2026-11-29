@@ -1,5 +1,5 @@
 import { createScene } from "gamekit-engine/core/scene";
-import { createShip, shipConfigs, shipManager } from "@/scenes/gameplay/systems/ship-manager.ts";
+import { shipManager } from "@/scenes/gameplay/systems/ship-manager.ts";
 import {
   dustCloudManager,
   hazardScheduler,
@@ -10,6 +10,7 @@ import {
 import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { audioManager } from "@/scenes/gameplay/systems/audio-manager.ts";
+import { createShip, shipConfigs } from "@/scenes/gameplay/models/ship.ts";
 
 export function createGameplayScene() {
   return createScene({

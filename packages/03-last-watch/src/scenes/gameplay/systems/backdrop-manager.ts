@@ -4,7 +4,7 @@ import { addEntity } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { $sprite, $transform } from "gamekit-engine/core/prefabs";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
-import { $thrusters, ShipEvent } from "@/scenes/gameplay/systems/ship-manager.ts";
+import { $thrusters, ShipEvent } from "@/scenes/gameplay/models/ship.ts";
 
 const TILE_SIZE = 1536;
 const TILE_LENGTH_X = 3;
