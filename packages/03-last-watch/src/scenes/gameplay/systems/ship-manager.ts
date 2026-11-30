@@ -16,6 +16,7 @@ import {
   ShipEvent,
   ShipSystem,
 } from "@/scenes/gameplay/models/ship.ts";
+import { HazardEvent } from "@/scenes/gameplay/models/hazard.ts";
 
 export const shipManager = createSystem({
   name: "ship-manager",
@@ -91,12 +92,22 @@ export const shipManager = createSystem({
           radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
           systemOperatingPower = radiator.currentPower;
         } else if (sys === ShipSystem.THRUSTERS) {
-          thrusters.powerDemand = Math.min(thrusters.powerDemand, thrusters.maxPower);
+          thrusters.powerDemand =
+            stats.distanceToRelay === 0 ? 150 : Math.min(thrusters.powerDemand, thrusters.maxPower);
 
           const currentPower = Math.min(thrusters.powerDemand, availablePower);
           thrusters.currentPower = lerp(thrusters.currentPower, currentPower, 0.5 * dt);
           thrusters.velocity = (thrusters.currentPower / thrusters.maxPower) * thrusters.maxVelocity;
           stats.distanceToRelay = Math.max(0, stats.distanceToRelay - thrusters.velocity * dt);
+
+          if (
+            stats.distanceToRelay / stats.maxDistanceToRelay <= 1 - stats.finalStretchRatio &&
+            !stats.approachingRelay
+          ) {
+            stats.approachingRelay = true;
+            emitEvent(ShipEvent.APPROACHING_RELAY);
+            emitEvent(HazardEvent.DISABLE_HAZARDS);
+          }
 
           const powRatio = thrusters.currentPower / thrusters.maxPower;
           engineCSprite.opacity = powRatio * powRatio;
@@ -156,10 +167,12 @@ export const shipManager = createSystem({
 
       if (oxygen.level <= 0) {
         emitEvent(ShipEvent.FAILED_MISSION, FailReason.OXYGEN_DEPLETED);
+        emitEvent(HazardEvent.DISABLE_HAZARDS);
         thrusters.powerDemand = 0;
         state.alive = false;
       } else if (hull.strength <= 0) {
         emitEvent(ShipEvent.FAILED_MISSION, FailReason.HULL_DESTROYED);
+        emitEvent(HazardEvent.DISABLE_HAZARDS);
         thrusters.powerDemand = 0;
         state.alive = false;
       }

@@ -61,6 +61,7 @@ export const hazardScheduler = createSystem({
   updateIntervalMs: 20000,
   createState() {
     return {
+      active: true,
       ship: null as Entity | null,
       solarFlareActive: false,
       dustCloudPresent: false,
@@ -70,7 +71,7 @@ export const hazardScheduler = createSystem({
     loadShader("solar-bloom", BLOOM_FRAG_SHADER);
   },
   update({ state }) {
-    if (state.ship) {
+    if (state.active && state.ship) {
       const hull = getEntityComponent(state.ship, $hull)!;
       const reactor = getEntityComponent(state.ship, $reactor)!;
       const radiator = getEntityComponent(state.ship, $radiator)!;
@@ -140,8 +141,8 @@ export const hazardScheduler = createSystem({
     [ShipEvent.SYSTEMS_UPDATED]: ({ state, data: ship }) => {
       state.ship = ship;
     },
-    [ShipEvent.FAILED_MISSION]: ({ state }) => {
-      state.ship = null;
+    [HazardEvent.DISABLE_HAZARDS]: ({ state }) => {
+      state.active = false;
     },
     [DefaultSystemEvent.ADD_ENTITY]: ({ data, state }) => {
       const entity = data as Entity;
@@ -261,10 +262,6 @@ export const solarFlareManager = createSystem({
 
         state.transition = beginTransition(1000, {
           onvalue: (val) => setShaderUniform("u_intensity", "float", (1 - val) * 3),
-          // onstop: () => {
-          //   setActiveShader(null);
-          //   state.transition = null;
-          // },
         });
       }
     }

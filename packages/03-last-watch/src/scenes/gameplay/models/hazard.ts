@@ -11,6 +11,7 @@ export enum Hazard {
 
 export enum HazardEvent {
   SELECT_HAZARD = "SELECT_HAZARD",
+  DISABLE_HAZARDS = "DISABLE_HAZARDS"
 }
 
 export const $meteorite = createComponentFactory({

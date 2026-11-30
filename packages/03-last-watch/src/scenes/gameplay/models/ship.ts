@@ -19,6 +19,7 @@ export enum ShipEvent {
   SET_REACTOR_HEATING_RATE_MULTIPLIER = "SET_REACTOR_HEATING_RATE_MULTIPLIER",
   SET_SHIELD_DISCHARGE_RATE_MULTIPLIER = "SET_SHIELD_DISCHARGE_RATE_MULTIPLIER",
   FAILED_MISSION = "FAILED_MISSION",
+  APPROACHING_RELAY = "APPROACHING_RELAY",
 }
 
 export enum ShipSystem {
@@ -29,7 +30,7 @@ export enum ShipSystem {
 }
 
 export interface ShipConfig {
-  stats: { maxDistanceToRelay: number },
+  stats: { maxDistanceToRelay: number };
   hull: { maxStrength: number };
   reactor: { maxHeatingRate: number; heatTolerance: number; maxHeat: number };
   radiator: { maxCoolingRate: number };
@@ -60,7 +61,7 @@ export const CADET_SHIP_CONFIG: ShipConfig = {
     },
     crits: { hull: 0.2, reactor: 0.15 },
   },
-}
+};
 
 export const STANDARD_SHIP_CONFIG: ShipConfig = {
   stats: { maxDistanceToRelay: 150 },
@@ -111,6 +112,8 @@ export const $stats = createComponentFactory({
     distanceToRelay: args.maxDistanceToRelay,
     /* Distance completion at which hazards stop */
     finalStretchRatio: 0.925,
+    /* Indicates that the ship is approaching relay (distanceToRelay / maxDistanceToRelay <= (1 - finalStretchRatio)) */
+    approachingRelay: false,
   }),
 });
 

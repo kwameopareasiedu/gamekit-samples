@@ -11,6 +11,8 @@ import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { audioManager } from "@/scenes/gameplay/systems/audio-manager.ts";
 import { createShip, STANDARD_SHIP_CONFIG } from "@/scenes/gameplay/models/ship.ts";
+import { cinematicManager } from "@/scenes/gameplay/systems/cinematic-manager.ts";
+import { relayManager } from "@/scenes/gameplay/systems/relay-manager.ts";
 
 export function createGameplayScene() {
   return createScene({
@@ -27,13 +29,16 @@ export function createGameplayScene() {
       { src: "images/meteorite.png", type: "image" },
       { src: "images/meteorite-impact.png", type: "image" },
       { src: "images/radiator-sparks.png", type: "image" },
+      { src: "images/relay-station.png", type: "image" },
       { src: "images/dust-cloud.png", type: "image" },
       { src: "audio/spaceship-hum.mp3", type: "audio" },
       { src: "audio/major-warning-beep.mp3", type: "audio" },
       { src: "audio/minor-warning-beep.mp3", type: "audio" },
       { src: "audio/space-engine.mp3", type: "audio" },
     ],
-    entities: { ship: createShip(STANDARD_SHIP_CONFIG) },
+    entities: {
+      ship: createShip(STANDARD_SHIP_CONFIG),
+    },
     systems: [
       backdropManager,
       shipManager,
@@ -43,6 +48,8 @@ export function createGameplayScene() {
       radiatorFaultManager,
       dustCloudManager,
       audioManager,
+      cinematicManager,
+      relayManager,
     ],
     ui: gameplayUI,
   });
