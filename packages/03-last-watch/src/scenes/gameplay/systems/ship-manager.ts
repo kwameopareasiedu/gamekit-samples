@@ -10,6 +10,7 @@ import {
   $radiator,
   $reactor,
   $shield,
+  $stats,
   $thrusters,
   FailReason,
   ShipEvent,
@@ -37,6 +38,7 @@ export const shipManager = createSystem({
     const { powerOrder } = state;
 
     for (const ship of entities) {
+      const stats = getEntityComponent(ship, $stats)!;
       const hull = getEntityComponent(ship, $hull)!;
       const reactor = getEntityComponent(ship, $reactor)!;
       const radiator = getEntityComponent(ship, $radiator)!;
@@ -94,7 +96,7 @@ export const shipManager = createSystem({
           const currentPower = Math.min(thrusters.powerDemand, availablePower);
           thrusters.currentPower = lerp(thrusters.currentPower, currentPower, 0.5 * dt);
           thrusters.velocity = (thrusters.currentPower / thrusters.maxPower) * thrusters.maxVelocity;
-          thrusters.distanceToRelay = Math.max(0, thrusters.distanceToRelay - thrusters.velocity * dt);
+          stats.distanceToRelay = Math.max(0, stats.distanceToRelay - thrusters.velocity * dt);
 
           const powRatio = thrusters.currentPower / thrusters.maxPower;
           engineCSprite.opacity = powRatio * powRatio;
@@ -153,10 +155,12 @@ export const shipManager = createSystem({
       emitEvent(ShipEvent.SYSTEMS_UPDATED, ship);
 
       if (oxygen.level <= 0) {
-        emitEvent(ShipEvent.MISSION_FAILED, FailReason.OXYGEN_DEPLETED);
+        emitEvent(ShipEvent.FAILED_MISSION, FailReason.OXYGEN_DEPLETED);
+        thrusters.powerDemand = 0;
         state.alive = false;
       } else if (hull.strength <= 0) {
-        emitEvent(ShipEvent.MISSION_FAILED, FailReason.HULL_DESTROYED);
+        emitEvent(ShipEvent.FAILED_MISSION, FailReason.HULL_DESTROYED);
+        thrusters.powerDemand = 0;
         state.alive = false;
       }
     }

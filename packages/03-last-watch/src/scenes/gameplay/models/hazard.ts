@@ -8,6 +8,11 @@ export enum Hazard {
   DUST_CLOUD = "DUST_CLOUD",
   NONE = "NONE",
 }
+
+export enum HazardEvent {
+  SELECT_HAZARD = "SELECT_HAZARD",
+}
+
 export const $meteorite = createComponentFactory({
   name: "meteorite",
   get: (args: { target: [number, number]; dir: [number, number]; speed: number; damage: number; lifetime: number }) =>

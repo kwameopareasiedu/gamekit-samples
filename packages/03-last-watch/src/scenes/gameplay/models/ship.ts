@@ -18,8 +18,7 @@ export enum ShipEvent {
   APPLY_DAMAGE = "APPLY_DAMAGE",
   SET_REACTOR_HEATING_RATE_MULTIPLIER = "SET_REACTOR_HEATING_RATE_MULTIPLIER",
   SET_SHIELD_DISCHARGE_RATE_MULTIPLIER = "SET_SHIELD_DISCHARGE_RATE_MULTIPLIER",
-  MISSION_FAILED = "MISSION_FAILED",
-  ANNOUNCE_HAZARD = "ANNOUNCE_HAZARD",
+  FAILED_MISSION = "FAILED_MISSION",
 }
 
 export enum ShipSystem {
@@ -30,6 +29,7 @@ export enum ShipSystem {
 }
 
 export interface ShipConfig {
+  stats: { maxDistanceToRelay: number },
   hull: { maxStrength: number };
   reactor: { maxHeatingRate: number; heatTolerance: number; maxHeat: number };
   radiator: { maxCoolingRate: number };
@@ -41,6 +41,79 @@ export interface ShipConfig {
     crits: { hull: number; reactor: number };
   };
 }
+
+export const CADET_SHIP_CONFIG: ShipConfig = {
+  stats: { maxDistanceToRelay: 150 },
+  hull: { maxStrength: 7000 },
+  reactor: { maxHeatingRate: 500, heatTolerance: 3500, maxHeat: 10000 },
+  radiator: { maxCoolingRate: 350 },
+  thrusters: { maxVelocity: 0.8 },
+  shield: { initialStrength: 4000, maxStrength: 5000 },
+  oxygen: {},
+  hazard: {
+    weights: {
+      [Hazard.NONE]: 0.6,
+      [Hazard.METEORITE_IMPACT]: 0.1,
+      [Hazard.SOLAR_FLARE]: 0.08,
+      [Hazard.RADIATOR_FAULT]: 0.12,
+      [Hazard.DUST_CLOUD]: 0.1,
+    },
+    crits: { hull: 0.2, reactor: 0.15 },
+  },
+}
+
+export const STANDARD_SHIP_CONFIG: ShipConfig = {
+  stats: { maxDistanceToRelay: 150 },
+  hull: { maxStrength: 7000 },
+  reactor: { maxHeatingRate: 550, heatTolerance: 2500, maxHeat: 8000 },
+  radiator: { maxCoolingRate: 300 },
+  thrusters: { maxVelocity: 0.8 },
+  shield: { initialStrength: 3000, maxStrength: 5000 },
+  oxygen: {},
+  hazard: {
+    weights: {
+      [Hazard.NONE]: 0.2,
+      [Hazard.METEORITE_IMPACT]: 0.2,
+      [Hazard.SOLAR_FLARE]: 0.2,
+      [Hazard.RADIATOR_FAULT]: 0.2,
+      [Hazard.DUST_CLOUD]: 0.2,
+    },
+    crits: { hull: 0.5, reactor: 0.5 },
+  },
+};
+
+export const REDLINE_SHIP_CONFIG: ShipConfig = {
+  stats: { maxDistanceToRelay: 150 },
+  hull: { maxStrength: 7000 },
+  reactor: { maxHeatingRate: 700, heatTolerance: 2000, maxHeat: 8000 },
+  radiator: { maxCoolingRate: 200 },
+  thrusters: { maxVelocity: 1.1 },
+  shield: { initialStrength: 2000, maxStrength: 5000 },
+  oxygen: {},
+  hazard: {
+    weights: {
+      [Hazard.NONE]: 0.048,
+      [Hazard.METEORITE_IMPACT]: 0.238,
+      [Hazard.SOLAR_FLARE]: 0.238,
+      [Hazard.RADIATOR_FAULT]: 0.238,
+      [Hazard.DUST_CLOUD]: 0.238,
+    },
+    crits: { hull: 1, reactor: 1 },
+  },
+};
+
+export const $stats = createComponentFactory({
+  name: "stats",
+  get: (args: { maxDistanceToRelay: number }) => ({
+    /* Max distance to relay (*10^6) */
+    maxDistanceToRelay: args.maxDistanceToRelay,
+    /* Current distance to relay (*10^6) */
+    distanceToRelay: args.maxDistanceToRelay,
+    /* Distance completion at which hazards stop */
+    finalStretchRatio: 0.925,
+  }),
+});
+
 export const $hull = createComponentFactory({
   name: "hull",
   get: (args: { maxStrength: number }) => ({
@@ -50,6 +123,7 @@ export const $hull = createComponentFactory({
     maxStrength: args.maxStrength,
   }),
 });
+
 export const $reactor = createComponentFactory({
   name: "reactor",
   get: (args: { maxHeatingRate: number; heatTolerance: number; maxHeat: number }) => ({
@@ -79,6 +153,7 @@ export const $reactor = createComponentFactory({
     efficiency: 0,
   }),
 });
+
 export const $radiator = createComponentFactory({
   name: "radiator",
   get: (args: { maxCoolingRate: number }) => ({
@@ -98,6 +173,7 @@ export const $radiator = createComponentFactory({
     efficiency: 0,
   }),
 });
+
 export const $thrusters = createComponentFactory({
   name: "thrusters",
   get: (args: { maxVelocity: number }) => ({
@@ -111,12 +187,9 @@ export const $thrusters = createComponentFactory({
     maxVelocity: args.maxVelocity,
     /* Current velocity (currentPower / maxPower * maxVelocity) */
     velocity: 0.2 * args.maxVelocity,
-    /* Max distance to relay (*10^6) */
-    maxDistanceToRelay: 150,
-    /* Current distance to relay (*10^6) */
-    distanceToRelay: 150,
   }),
 });
+
 export const $shield = createComponentFactory({
   name: "shield",
   get: (args: { initialStrength: number; maxStrength: number }) => ({
@@ -140,6 +213,7 @@ export const $shield = createComponentFactory({
     dischargeRateMultiplier: 1,
   }),
 });
+
 export const $oxygen = createComponentFactory({
   name: "oxygen",
   get: () => ({
@@ -165,68 +239,14 @@ export const $oxygen = createComponentFactory({
     consumptionRate: 0,
   }),
 });
+
 export const $hazards = createComponentFactory({
   name: "hazards",
   get: (args: ShipConfig["hazard"]) => args,
 });
-export const shipConfigs: Record<string, ShipConfig> = {
-  cadet: {
-    hull: { maxStrength: 7000 },
-    reactor: { maxHeatingRate: 500, heatTolerance: 3500, maxHeat: 10000 },
-    radiator: { maxCoolingRate: 350 },
-    thrusters: { maxVelocity: 0.8 },
-    shield: { initialStrength: 4000, maxStrength: 5000 },
-    oxygen: {},
-    hazard: {
-      weights: {
-        [Hazard.NONE]: 0.6,
-        [Hazard.METEORITE_IMPACT]: 0.1,
-        [Hazard.SOLAR_FLARE]: 0.08,
-        [Hazard.RADIATOR_FAULT]: 0.12,
-        [Hazard.DUST_CLOUD]: 0.1,
-      },
-      crits: { hull: 0.2, reactor: 0.15 },
-    },
-  },
-  standard: {
-    hull: { maxStrength: 7000 },
-    reactor: { maxHeatingRate: 550, heatTolerance: 2500, maxHeat: 8000 },
-    radiator: { maxCoolingRate: 300 },
-    thrusters: { maxVelocity: 0.8 },
-    shield: { initialStrength: 3000, maxStrength: 5000 },
-    oxygen: {},
-    hazard: {
-      weights: {
-        [Hazard.NONE]: 0.2,
-        [Hazard.METEORITE_IMPACT]: 0.2,
-        [Hazard.SOLAR_FLARE]: 0.2,
-        [Hazard.RADIATOR_FAULT]: 0.2,
-        [Hazard.DUST_CLOUD]: 0.2,
-      },
-      crits: { hull: 0.5, reactor: 0.5 },
-    },
-  },
-  redline: {
-    hull: { maxStrength: 7000 },
-    reactor: { maxHeatingRate: 700, heatTolerance: 2000, maxHeat: 8000 },
-    radiator: { maxCoolingRate: 200 },
-    thrusters: { maxVelocity: 1.1 },
-    shield: { initialStrength: 2000, maxStrength: 5000 },
-    oxygen: {},
-    hazard: {
-      weights: {
-        [Hazard.NONE]: 0.048,
-        [Hazard.METEORITE_IMPACT]: 0.238,
-        [Hazard.SOLAR_FLARE]: 0.238,
-        [Hazard.RADIATOR_FAULT]: 0.238,
-        [Hazard.DUST_CLOUD]: 0.238,
-      },
-      crits: { hull: 1, reactor: 1 },
-    },
-  },
-} as const;
 
 export function createShip(config: {
+  stats: Omit<Parameters<typeof $stats>[0], "hmr">;
   hull: Omit<Parameters<typeof $hull>[0], "hmr">;
   reactor: Omit<Parameters<typeof $reactor>[0], "hmr">;
   radiator: Omit<Parameters<typeof $radiator>[0], "hmr">;
@@ -255,6 +275,7 @@ export function createShip(config: {
       layer: 3,
       opacity: 0,
     }),
+    $stats(config.stats),
     $hull(config.hull),
     $reactor(config.reactor),
     $radiator(config.radiator),

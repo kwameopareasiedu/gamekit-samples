@@ -9,7 +9,7 @@ import { beginTransition } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { Entity, getEntityComponent } from "gamekit-engine/core/entity";
 import { $thrusters, ShipEvent } from "@/scenes/gameplay/models/ship.ts";
-import { Hazard } from "@/scenes/gameplay/models/hazard.ts";
+import { Hazard, HazardEvent } from "@/scenes/gameplay/models/hazard.ts";
 
 export const audioManager = createSystem({
   name: "audio-manager",
@@ -66,7 +66,7 @@ export const audioManager = createSystem({
     });
   },
   react: {
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data, state }) => {
+    [HazardEvent.SELECT_HAZARD]: ({ data, state }) => {
       const hazard = data as Hazard;
 
       switch (hazard) {

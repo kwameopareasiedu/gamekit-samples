@@ -9,15 +9,17 @@ import {
   $radiator,
   $reactor,
   $shield,
+  $stats,
   $thrusters,
   FailReason,
   ShipEvent,
 } from "@/scenes/gameplay/models/ship.ts";
-import { Hazard } from "@/scenes/gameplay/models/hazard.ts";
+import { Hazard, HazardEvent } from "@/scenes/gameplay/models/hazard.ts";
 
 export const gameplayUI = createUI({
   createState() {
     return null as never as {
+      stats: ReturnType<typeof $stats>;
       hull: ReturnType<typeof $hull>;
       reactor: ReturnType<typeof $reactor>;
       radiator: ReturnType<typeof $radiator>;
@@ -39,6 +41,7 @@ export const gameplayUI = createUI({
   },
   react: {
     [ShipEvent.SYSTEMS_UPDATED]: ({ data: ship, state }) => {
+      const stats = getEntityComponent(ship, $stats)!;
       const hull = getEntityComponent(ship, $hull)!;
       const reactor = getEntityComponent(ship, $reactor)!;
       const radiator = getEntityComponent(ship, $radiator)!;
@@ -47,6 +50,7 @@ export const gameplayUI = createUI({
       const oxygen = getEntityComponent(ship, $oxygen)!;
 
       updateUI(() => {
+        state.stats = stats;
         state.hull = hull;
         state.reactor = reactor;
         state.radiator = radiator;
@@ -55,10 +59,10 @@ export const gameplayUI = createUI({
         state.oxygen = oxygen;
       });
     },
-    [ShipEvent.MISSION_FAILED]: ({ data: failReason, state }) => {
+    [ShipEvent.FAILED_MISSION]: ({ data: failReason, state }) => {
       updateUI(() => (state.failReason = failReason));
     },
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data, state }) => {
+    [HazardEvent.SELECT_HAZARD]: ({ data, state }) => {
       updateUI(() => (state.hazard = data));
     },
   },

@@ -9,7 +9,14 @@ import { loadShader, setActiveShader, setShaderUniform } from "gamekit-engine/co
 import { stopTransition, Transition } from "gamekit-engine/utils/transition";
 import { BACKDROP_SPEED_MULTIPLIER } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { $hazards, $hull, $radiator, $reactor, $shield, $thrusters, ShipEvent } from "@/scenes/gameplay/models/ship.ts";
-import { $dustCloud, $meteorite, $radiatorFault, $solarFlare, Hazard } from "@/scenes/gameplay/models/hazard.ts";
+import {
+  $dustCloud,
+  $meteorite,
+  $radiatorFault,
+  $solarFlare,
+  Hazard,
+  HazardEvent,
+} from "@/scenes/gameplay/models/hazard.ts";
 
 const BLOOM_FRAG_SHADER = `#version 300 es
 precision highp float;
@@ -126,14 +133,14 @@ export const hazardScheduler = createSystem({
         }
       }
 
-      emitEvent(ShipEvent.ANNOUNCE_HAZARD, hazard);
+      emitEvent(HazardEvent.SELECT_HAZARD, hazard);
     }
   },
   react: {
     [ShipEvent.SYSTEMS_UPDATED]: ({ state, data: ship }) => {
       state.ship = ship;
     },
-    [ShipEvent.MISSION_FAILED]: ({ state }) => {
+    [ShipEvent.FAILED_MISSION]: ({ state }) => {
       state.ship = null;
     },
     [DefaultSystemEvent.ADD_ENTITY]: ({ data, state }) => {
@@ -176,7 +183,7 @@ export const meteoriteManager = createSystem({
         }
 
         removeEntity(meteorite);
-        emitEvent(ShipEvent.ANNOUNCE_HAZARD, Hazard.NONE);
+        emitEvent(HazardEvent.SELECT_HAZARD, Hazard.NONE);
 
         const impactEntity = createEntity("meterorite-impact", [
           $transform({ pos: target }),
@@ -195,7 +202,7 @@ export const meteoriteManager = createSystem({
     }
   },
   react: {
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
+    [HazardEvent.SELECT_HAZARD]: ({ data }) => {
       const hazard = data as Hazard;
 
       if (hazard === Hazard.METEORITE_IMPACT) {
@@ -246,7 +253,7 @@ export const solarFlareManager = createSystem({
 
       if (markerComponent.lifetime <= 0) {
         removeEntity(solarFlare);
-        emitEvent(ShipEvent.ANNOUNCE_HAZARD, Hazard.NONE);
+        emitEvent(HazardEvent.SELECT_HAZARD, Hazard.NONE);
         emitEvent(ShipEvent.SET_REACTOR_HEATING_RATE_MULTIPLIER, 1);
         emitEvent(ShipEvent.SET_SHIELD_DISCHARGE_RATE_MULTIPLIER, 1);
 
@@ -267,7 +274,7 @@ export const solarFlareManager = createSystem({
       const shield = getEntityComponent(ship, $shield)!;
       state.shipShieldStrength = shield.strength;
     },
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data, state }) => {
+    [HazardEvent.SELECT_HAZARD]: ({ data, state }) => {
       const hazard = data as Hazard;
 
       if (hazard === Hazard.SOLAR_FLARE) {
@@ -297,7 +304,7 @@ export const radiatorFaultManager = createSystem({
   name: "radiator-fault-manager",
   deps: [$radiatorFault],
   react: {
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data, entities }) => {
+    [HazardEvent.SELECT_HAZARD]: ({ data, entities }) => {
       const hazard = data as Hazard;
 
       if (hazard === Hazard.RADIATOR_FAULT) {
@@ -345,7 +352,7 @@ export const dustCloudManager = createSystem({
       state.shipVelocity = thrusters.velocity;
       state.shipVelocityRatio = thrusters.velocity / thrusters.maxVelocity;
     },
-    [ShipEvent.ANNOUNCE_HAZARD]: ({ data }) => {
+    [HazardEvent.SELECT_HAZARD]: ({ data }) => {
       const hazard = data as Hazard;
 
       if (hazard === Hazard.DUST_CLOUD) {

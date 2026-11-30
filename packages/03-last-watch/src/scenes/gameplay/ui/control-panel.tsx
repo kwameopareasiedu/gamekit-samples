@@ -294,7 +294,7 @@ function SystemsDisplay() {
     <div class="h-full flex flex-col justify-between">
       <div class="flex items-center gap-2 font-mono">
         <p class="w-20 text-[10px] leading-[initial] font-bold text-lime-400">HULL</p>
-        <SVG src="icons/nuclear.svg" class="size-3 text-lime-400" />
+        <SVG src="icons/hull.svg" class="size-3 text-lime-400" />
         <Meter target={hull.maxStrength} current={hull.strength} max={hull.maxStrength} />
         <WarningIndicator icon="icons/danger.svg" class="text-yellow-500" enabled={hullLowStrength} />
         <WarningIndicator icon="icons/danger.svg" class="text-red-500" enabled={hullCriticalStrength} />
@@ -396,64 +396,26 @@ function EmergencyOperatingManualDisplay({ pageIndex }: EmergencyOperatingManual
 }
 
 function InfoDisplay() {
-  const thrusters = gameplayUI.state.thrusters;
-  const progress = (100 * (thrusters.maxDistanceToRelay - thrusters.distanceToRelay)) / thrusters.maxDistanceToRelay;
+  const stats = gameplayUI.state.stats;
+  const progress = (100 * (stats.maxDistanceToRelay - stats.distanceToRelay)) / stats.maxDistanceToRelay;
 
   return (
-    <div class="h-full flex flex-col gap-1.5">
-      <div class="flex items-center justify-between gap-2">
-        <p class="text-[10px] leading-[initial] font-bold text-lime-400">DIST. TO RELAY</p>
+    <div class="h-full flex flex-col items-center justify-center gap-2">
+      <p class="text-[10px] leading-[initial] font-bold text-lime-400">DIST. TO RELAY</p>
 
-        <div class="relative flex-1">
-          <div class="w-full h-px bg-lime-400 rounded-full" />
+      <div class="relative w-1/2">
+        <div class="w-full h-px bg-lime-400 rounded-full" />
 
-          <div
-            class="absolute top-1/2 left-0 size-6"
-            style={{ left: `${progress}%`, transform: `translate(-${progress}%,-50%)` }}>
-            <Img src="images/ship-icon.png" alt="ship icon" class="size-full object-contain" />
-          </div>
-        </div>
-
-        <p class="text-[10px] leading-[initial] text-lime-400 font-mono font-bold">
-          {thrusters.distanceToRelay.toFixed(1).padStart(5, "0")}AU ({progress.toFixed(0)}%)
-        </p>
-      </div>
-
-      <div class="flex-1 flex gap-2 overflow-hidden">
-        <div class="w-24">
-          <Img src="images/ship-outline.png" alt="ship outline" class="size-full object-contain" />
-        </div>
-
-        <div class="flex-4 space-y-0.5">
-          <p class="text-[10px] leading-[initial] font-bold text-lime-400">WARNINGS</p>
-
-          <p
-            class="text-[8px] leading-none py-0.5 text-center font-bold data-[active=false]:bg-gray-800/50 data-[active=true]:bg-yellow-400 data-[active=true]:animate-blink"
-            data-active={false}>
-            SOLAR FLARE
-          </p>
-
-          <p
-            class="text-[8px] leading-none py-0.5 text-center font-bold data-[active=false]:bg-gray-800/50 data-[active=true]:bg-yellow-400 data-[active=true]:animate-blink"
-            data-active={false}>
-            RADIATOR FAULT
-          </p>
-
-          <p
-            class="text-[8px] leading-none py-0.5 text-center font-bold data-[active=false]:bg-gray-800/50 data-[active=true]:bg-yellow-400 data-[active=true]:animate-blink"
-            data-active={false}>
-            HULL BREACH
-          </p>
-        </div>
-
-        <div class="flex-6 flex flex-col gap-1">
-          <p class="text-[10px] leading-[initial] font-bold text-lime-400">EVENT LOG</p>
-
-          <div class="flex-1 overflow-auto no-scrollbar">
-            <p class="text-[10px] leading-none italic text-lime-400">(None)</p>
-          </div>
+        <div
+          class="absolute top-1/2 left-0 size-6"
+          style={{ left: `${progress}%`, transform: `translate(-${progress}%,-50%)` }}>
+          <Img src="images/ship-icon.png" alt="ship icon" class="size-full object-contain" />
         </div>
       </div>
+
+      <p class="text-[10px] leading-[initial] text-lime-400 font-mono font-bold">
+        {stats.distanceToRelay.toFixed(1).padStart(5, "0")}AU ({progress.toFixed(0)}%)
+      </p>
     </div>
   );
 }
