@@ -3,6 +3,7 @@ import { loadScene } from "gamekit-engine/core/app";
 import { createGameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { FailReason } from "@/scenes/gameplay/models/ship.ts";
+import { mainMenuScene } from "@/scenes/main-menu/main-menu-scene.tsx";
 
 export function FailOverlay() {
   if (!gameplayUI.state.failReason) return null;
@@ -24,6 +25,10 @@ export function FailOverlay() {
 
   const handleReplay = () => {
     loadScene(createGameplayScene());
+  };
+
+  const handleQuitToMenu = () => {
+    loadScene(mainMenuScene);
   };
 
   return (
@@ -50,11 +55,19 @@ export function FailOverlay() {
 
             <p class="text-center leading-tight text-sm font-thin">{failReasonDescription}</p>
 
-            <button
-              class="block mx-auto px-6 py-2.5 bg-black font-bold uppercase font-mono tracking-widest mt-4"
-              onclick={handleReplay}>
-              REPLAY
-            </button>
+            <div class="flex items-center justify-center gap-2 mt-4">
+              <button
+                class="block px-6 py-2.5 bg-black font-bold uppercase font-mono tracking-widest"
+                onclick={handleReplay}>
+                REPLAY
+              </button>
+
+              <button
+                class="block px-6 py-2.5 bg-black font-bold uppercase font-mono tracking-widest"
+                onclick={handleQuitToMenu}>
+                MAIN MENU
+              </button>
+            </div>
           </div>
         </div>
       </div>

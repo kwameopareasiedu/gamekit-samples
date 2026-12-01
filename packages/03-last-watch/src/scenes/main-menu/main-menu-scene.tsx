@@ -71,9 +71,9 @@ function MainMenu() {
             Play
           </button>
 
-          <button class="w-full max-w-40 menu-btn" onclick={() => handleAction("about")} disabled={!!action}>
-            About
-          </button>
+          {/*<button class="w-full max-w-40 menu-btn" onclick={() => handleAction("about")} disabled={!!action}>*/}
+          {/*  About*/}
+          {/*</button>*/}
 
           <p class="absolute bottom-0 left-0 z-0 font-mono font-bold text-[10px] px-8 py-4">Kwame Opare Asiedu</p>
           <p class="absolute bottom-0 right-0 z-0 font-mono font-bold text-[10px] px-8 py-4">GameKit 0.3.0</p>

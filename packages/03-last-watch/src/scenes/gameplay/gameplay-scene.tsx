@@ -10,7 +10,7 @@ import {
 import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { audioManager } from "@/scenes/gameplay/systems/audio-manager.ts";
-import { createShip, STANDARD_SHIP_CONFIG } from "@/scenes/gameplay/models/ship.ts";
+import { createShip, REDLINE_SHIP_CONFIG } from "@/scenes/gameplay/models/ship.ts";
 import { cinematicManager } from "@/scenes/gameplay/systems/cinematic-manager.ts";
 import { relayManager } from "@/scenes/gameplay/systems/relay-manager.ts";
 
@@ -37,7 +37,7 @@ export function createGameplayScene() {
       { src: "audio/space-engine.mp3", type: "audio" },
     ],
     entities: {
-      ship: createShip(STANDARD_SHIP_CONFIG),
+      ship: createShip(REDLINE_SHIP_CONFIG),
     },
     systems: [
       backdropManager,

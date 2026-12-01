@@ -15,6 +15,7 @@ import {
   ShipEvent,
 } from "@/scenes/gameplay/models/ship.ts";
 import { Hazard, HazardEvent } from "@/scenes/gameplay/models/hazard.ts";
+import { SuccessOverlay } from "@/scenes/gameplay/ui/success-overlay.tsx";
 
 export const gameplayUI = createUI({
   createState() {
@@ -27,6 +28,7 @@ export const gameplayUI = createUI({
       shield: ReturnType<typeof $shield>;
       oxygen: ReturnType<typeof $oxygen>;
       failReason: null | FailReason;
+      missionSuccess: boolean
       hazard: Hazard;
     };
   },
@@ -36,6 +38,7 @@ export const gameplayUI = createUI({
         <ControlPanel />
         <EffectsOverlay />
         <FailOverlay />
+        <SuccessOverlay />
       </>
     );
   },
@@ -61,6 +64,9 @@ export const gameplayUI = createUI({
     },
     [ShipEvent.FAILED_MISSION]: ({ data: failReason, state }) => {
       updateUI(() => (state.failReason = failReason));
+    },
+    [ShipEvent.MISSION_SUCCESS]: ({ state }) => {
+      updateUI(() => (state.missionSuccess = true));
     },
     [HazardEvent.SELECT_HAZARD]: ({ data, state }) => {
       updateUI(() => (state.hazard = data));

@@ -1,5 +1,5 @@
 import { getEntityComponent } from "gamekit-engine/core/entity";
-import { emitEvent } from "gamekit-engine/core/scene";
+import { emitEvent, scheduleTask } from "gamekit-engine/core/scene";
 import { createSystem } from "gamekit-engine/core/system";
 import { $animatedSprite, $sprite } from "gamekit-engine/core/prefabs";
 import { getTimeDelta } from "gamekit-engine/utils/helpers";
@@ -92,8 +92,7 @@ export const shipManager = createSystem({
           radiator.coolingRate = radiator.efficiency * radiator.maxCoolingRate;
           systemOperatingPower = radiator.currentPower;
         } else if (sys === ShipSystem.THRUSTERS) {
-          thrusters.powerDemand =
-            stats.distanceToRelay === 0 ? 150 : Math.min(thrusters.powerDemand, thrusters.maxPower);
+          thrusters.powerDemand = Math.min(thrusters.powerDemand, thrusters.maxPower);
 
           const currentPower = Math.min(thrusters.powerDemand, availablePower);
           thrusters.currentPower = lerp(thrusters.currentPower, currentPower, 0.5 * dt);
@@ -165,7 +164,10 @@ export const shipManager = createSystem({
 
       emitEvent(ShipEvent.SYSTEMS_UPDATED, ship);
 
-      if (oxygen.level <= 0) {
+      if (stats.distanceToRelay === 0) {
+        state.alive = false;
+        scheduleTask(10000, () => emitEvent(ShipEvent.MISSION_SUCCESS));
+      } else if (oxygen.level <= 0) {
         emitEvent(ShipEvent.FAILED_MISSION, FailReason.OXYGEN_DEPLETED);
         emitEvent(HazardEvent.DISABLE_HAZARDS);
         thrusters.powerDemand = 0;
