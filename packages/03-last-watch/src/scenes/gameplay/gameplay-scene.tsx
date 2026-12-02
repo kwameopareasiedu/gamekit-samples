@@ -10,11 +10,16 @@ import {
 import { backdropManager } from "@/scenes/gameplay/systems/backdrop-manager.ts";
 import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { audioManager } from "@/scenes/gameplay/systems/audio-manager.ts";
-import { createShip, REDLINE_SHIP_CONFIG } from "@/scenes/gameplay/models/ship.ts";
+import { createShip, Difficulty, DIFFICULTY_CONFIGS } from "@/scenes/gameplay/models/ship.ts";
 import { cinematicManager } from "@/scenes/gameplay/systems/cinematic-manager.ts";
 import { relayManager } from "@/scenes/gameplay/systems/relay-manager.ts";
 
 export function createGameplayScene() {
+  const difficulty = localStorage.getItem("difficulty");
+  if (!difficulty) throw new Error("no difficulty level found");
+
+  const shipConfig = DIFFICULTY_CONFIGS[difficulty as Difficulty];
+
   return createScene({
     name: "gameplay",
     assets: [
@@ -37,7 +42,7 @@ export function createGameplayScene() {
       { src: "audio/space-engine.mp3", type: "audio" },
     ],
     entities: {
-      ship: createShip(REDLINE_SHIP_CONFIG),
+      ship: createShip(shipConfig),
     },
     systems: [
       backdropManager,

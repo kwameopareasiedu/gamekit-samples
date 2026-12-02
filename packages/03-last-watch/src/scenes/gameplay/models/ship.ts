@@ -30,6 +30,12 @@ export enum ShipSystem {
   OXYGEN = "OXYGEN",
 }
 
+export enum Difficulty {
+  CADET = "CADET",
+  STANDARD = "STANDARD",
+  REDLINE = "REDLINE",
+}
+
 export interface ShipConfig {
   stats: { maxDistanceToRelay: number };
   hull: { maxStrength: number };
@@ -44,65 +50,66 @@ export interface ShipConfig {
   };
 }
 
-export const CADET_SHIP_CONFIG: ShipConfig = {
-  stats: { maxDistanceToRelay: 150 },
-  hull: { maxStrength: 7000 },
-  reactor: { maxHeatingRate: 500, heatTolerance: 3500, maxHeat: 10000 },
-  radiator: { maxCoolingRate: 350 },
-  thrusters: { maxVelocity: 0.8 },
-  shield: { initialStrength: 4000, maxStrength: 5000 },
-  oxygen: {},
-  hazard: {
-    weights: {
-      [Hazard.NONE]: 0.6,
-      [Hazard.METEORITE_IMPACT]: 0.1,
-      [Hazard.SOLAR_FLARE]: 0.08,
-      [Hazard.RADIATOR_FAULT]: 0.12,
-      [Hazard.DUST_CLOUD]: 0.1,
+export const DIFFICULTY_CONFIGS: Record<Difficulty, ShipConfig> = {
+  [Difficulty.CADET]: {
+    stats: { maxDistanceToRelay: 150 },
+    hull: { maxStrength: 7000 },
+    reactor: { maxHeatingRate: 500, heatTolerance: 3500, maxHeat: 10000 },
+    radiator: { maxCoolingRate: 350 },
+    thrusters: { maxVelocity: 0.8 },
+    shield: { initialStrength: 4000, maxStrength: 5000 },
+    oxygen: {},
+    hazard: {
+      weights: {
+        [Hazard.NONE]: 0.6,
+        [Hazard.METEORITE_IMPACT]: 0.1,
+        [Hazard.SOLAR_FLARE]: 0.08,
+        [Hazard.RADIATOR_FAULT]: 0.12,
+        [Hazard.DUST_CLOUD]: 0.1,
+      },
+      crits: { hull: 0.2, reactor: 0.15 },
     },
-    crits: { hull: 0.2, reactor: 0.15 },
+  },
+  [Difficulty.STANDARD]: {
+    stats: { maxDistanceToRelay: 150 },
+    hull: { maxStrength: 7000 },
+    reactor: { maxHeatingRate: 550, heatTolerance: 2500, maxHeat: 8000 },
+    radiator: { maxCoolingRate: 300 },
+    thrusters: { maxVelocity: 0.8 },
+    shield: { initialStrength: 3000, maxStrength: 5000 },
+    oxygen: {},
+    hazard: {
+      weights: {
+        [Hazard.NONE]: 0.2,
+        [Hazard.METEORITE_IMPACT]: 0.2,
+        [Hazard.SOLAR_FLARE]: 0.2,
+        [Hazard.RADIATOR_FAULT]: 0.2,
+        [Hazard.DUST_CLOUD]: 0.2,
+      },
+      crits: { hull: 0.5, reactor: 0.5 },
+    },
+  },
+  [Difficulty.REDLINE]: {
+    stats: { maxDistanceToRelay: 150 },
+    hull: { maxStrength: 7000 },
+    reactor: { maxHeatingRate: 700, heatTolerance: 2000, maxHeat: 8000 },
+    radiator: { maxCoolingRate: 200 },
+    thrusters: { maxVelocity: 1.1 },
+    shield: { initialStrength: 2000, maxStrength: 5000 },
+    oxygen: {},
+    hazard: {
+      weights: {
+        [Hazard.NONE]: 0.048,
+        [Hazard.METEORITE_IMPACT]: 0.238,
+        [Hazard.SOLAR_FLARE]: 0.238,
+        [Hazard.RADIATOR_FAULT]: 0.238,
+        [Hazard.DUST_CLOUD]: 0.238,
+      },
+      crits: { hull: 1, reactor: 1 },
+    },
   },
 };
 
-export const STANDARD_SHIP_CONFIG: ShipConfig = {
-  stats: { maxDistanceToRelay: 150 },
-  hull: { maxStrength: 7000 },
-  reactor: { maxHeatingRate: 550, heatTolerance: 2500, maxHeat: 8000 },
-  radiator: { maxCoolingRate: 300 },
-  thrusters: { maxVelocity: 0.8 },
-  shield: { initialStrength: 3000, maxStrength: 5000 },
-  oxygen: {},
-  hazard: {
-    weights: {
-      [Hazard.NONE]: 0.2,
-      [Hazard.METEORITE_IMPACT]: 0.2,
-      [Hazard.SOLAR_FLARE]: 0.2,
-      [Hazard.RADIATOR_FAULT]: 0.2,
-      [Hazard.DUST_CLOUD]: 0.2,
-    },
-    crits: { hull: 0.5, reactor: 0.5 },
-  },
-};
-
-export const REDLINE_SHIP_CONFIG: ShipConfig = {
-  stats: { maxDistanceToRelay: 150 },
-  hull: { maxStrength: 7000 },
-  reactor: { maxHeatingRate: 700, heatTolerance: 2000, maxHeat: 8000 },
-  radiator: { maxCoolingRate: 200 },
-  thrusters: { maxVelocity: 1.1 },
-  shield: { initialStrength: 2000, maxStrength: 5000 },
-  oxygen: {},
-  hazard: {
-    weights: {
-      [Hazard.NONE]: 0.048,
-      [Hazard.METEORITE_IMPACT]: 0.238,
-      [Hazard.SOLAR_FLARE]: 0.238,
-      [Hazard.RADIATOR_FAULT]: 0.238,
-      [Hazard.DUST_CLOUD]: 0.238,
-    },
-    crits: { hull: 1, reactor: 1 },
-  },
-};
 
 export const $stats = createComponentFactory({
   name: "stats",

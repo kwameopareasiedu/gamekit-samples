@@ -6,7 +6,7 @@
 
 @layer utilities {
   .menu-btn {
-    @apply px-4 py-1.5 font-space-age bg-gray-400/30 border-2 border-gray-400 cursor-pointer transition-colors hover:bg-lime-400/50 hover:border-lime-400 active:translate-y-0.5 disabled:opacity-35;
+    @apply px-4 py-1.5 font-mono uppercase tracking-widest font-bold bg-gray-400/30 border-2 border-gray-400 cursor-pointer transition-colors hover:bg-lime-400/50 hover:border-lime-400 active:translate-y-0.5 disabled:opacity-35;
   }
 }
 

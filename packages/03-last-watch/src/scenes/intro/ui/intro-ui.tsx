@@ -1,4 +1,4 @@
-import { createUI, onmount, onunmount, ref, state, updateUI } from "gamekit-engine/core/ui";
+import { createUI, effect, onmount, ref, state, updateUI } from "gamekit-engine/core/ui";
 import { createGameplayScene } from "@/scenes/gameplay/gameplay-scene.tsx";
 import { createPlayback, disposePlayback, startPlayback } from "gamekit-engine/core/audio";
 import { cn } from "gamekit-engine/utils/helpers";
@@ -39,6 +39,12 @@ function DiagnosticsPanel() {
     }
   };
 
+  const handleSkip = () => {
+    updateUI(() => {
+      introUIState.progression = Progression.AI_OFFLINE;
+    });
+  };
+
   return (
     <div
       class={cn(
@@ -53,6 +59,14 @@ function DiagnosticsPanel() {
         <span class="absolute size-1 top-1 right-1 rounded-full bg-gray-700" />
         <span class="absolute size-1 bottom-1 left-1 rounded-full bg-gray-700" />
         <span class="absolute size-1 bottom-1 right-1 rounded-full bg-gray-700" />
+
+        {progression !== Progression.AI_OFFLINE && (
+          <button
+            class="absolute bottom-4 right-4 text-lime-400 font-mono text-xs tracking-wider leading-none z-10"
+            onclick={handleSkip}>
+            SKIP
+          </button>
+        )}
 
         <div class="h-56 bg-gray-950 rounded overflow-hidden **:font-mono **:text-lime-400 **:font-bold **:text-shadow-[0_0_10px_currentColor] **:drop-shadow-[0_0_100px_currentColor]">
           {progression !== Progression.AI_OFFLINE && (
@@ -168,7 +182,7 @@ function Report({ lines, audioSrc, onfinish }: ReportProps) {
     } else setIndex(index + 1);
   };
 
-  onmount(() => {
+  effect(() => {
     if (audioSrc) {
       const pbId = createPlayback(audioSrc, {
         effects: [{ id: "vol", type: "gain", gain: 0.5 }],
@@ -178,13 +192,16 @@ function Report({ lines, audioSrc, onfinish }: ReportProps) {
       setPlayback(pbId);
       startPlayback(pbId);
     }
-  });
+  }, [audioSrc]);
 
-  onunmount(() => {
-    if (playback !== -1) {
-      disposePlayback(playback);
-    }
-  });
+  effect(() => {
+    return () => {
+      if (playback !== -1) {
+        console.log({ playback });
+        disposePlayback(playback);
+      }
+    };
+  }, [playback]);
 
   return (
     <div class="relative w-full **:pointer-events-none **:select-none">
