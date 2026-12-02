@@ -12,9 +12,9 @@ enum Display {
 }
 
 const DIFFICULTY_DESCRIPTIONS = {
-  [Difficulty.CADET]: "Learning the ropes",
-  [Difficulty.STANDARD]: "A standard run with challenging but fair circumstances",
-  [Difficulty.REDLINE]: "Adrenaline rush level, keeping the ship together long enough to survive",
+  [Difficulty.CADET]: "Ideal for learning your ship's systems",
+  [Difficulty.STANDARD]: "Survival requires careful resource management and timely decisions",
+  [Difficulty.REDLINE]: "Every decision could determine the fate of your crew",
 };
 
 export function MainMenu() {
