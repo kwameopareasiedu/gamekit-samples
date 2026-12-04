@@ -6,9 +6,9 @@ import { FailReason } from "@/scenes/gameplay/models/ship.ts";
 import { mainMenuScene } from "@/scenes/main-menu/main-menu-scene.tsx";
 
 export function FailOverlay() {
-  if (!gameplayUI.state.failReason) return null;
-
   const [failReasonLabel, failReasonDescription] = (() => {
+    if (!gameplayUI.state.failReason) return [null, null];
+
     switch (gameplayUI.state.failReason) {
       case FailReason.OXYGEN_DEPLETED:
         return [
@@ -31,7 +31,7 @@ export function FailOverlay() {
     loadScene(mainMenuScene);
   };
 
-  return (
+  return !gameplayUI.state.failReason ? null : (
     <>
       <div class="fixed top-0 left-0 size-full z-100 backdrop-blur-sm" />
 

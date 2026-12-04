@@ -16,6 +16,7 @@ import {
 } from "@/scenes/gameplay/models/ship.ts";
 import { Hazard, HazardEvent } from "@/scenes/gameplay/models/hazard.ts";
 import { SuccessOverlay } from "@/scenes/gameplay/ui/success-overlay.tsx";
+import { PauseOverlay } from "@/scenes/gameplay/ui/pause-overlay.tsx";
 
 export const gameplayUI = createUI({
   createState() {
@@ -28,7 +29,7 @@ export const gameplayUI = createUI({
       shield: ReturnType<typeof $shield>;
       oxygen: ReturnType<typeof $oxygen>;
       failReason: null | FailReason;
-      missionSuccess: boolean
+      missionSuccess: boolean;
       hazard: Hazard;
     };
   },
@@ -39,6 +40,7 @@ export const gameplayUI = createUI({
         <EffectsOverlay />
         <FailOverlay />
         <SuccessOverlay />
+        <PauseOverlay />
       </>
     );
   },

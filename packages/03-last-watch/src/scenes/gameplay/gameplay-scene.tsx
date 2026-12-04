@@ -13,6 +13,7 @@ import { audioManager } from "@/scenes/gameplay/systems/audio-manager.ts";
 import { createShip, Difficulty, DIFFICULTY_CONFIGS } from "@/scenes/gameplay/models/ship.ts";
 import { cinematicManager } from "@/scenes/gameplay/systems/cinematic-manager.ts";
 import { relayManager } from "@/scenes/gameplay/systems/relay-manager.ts";
+import { pauseManager } from "@/scenes/gameplay/systems/pause-manager.ts";
 
 export function createGameplayScene() {
   const difficulty = localStorage.getItem("difficulty");
@@ -55,6 +56,7 @@ export function createGameplayScene() {
       audioManager,
       cinematicManager,
       relayManager,
+      pauseManager,
     ],
     ui: gameplayUI,
   });

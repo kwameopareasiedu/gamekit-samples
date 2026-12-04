@@ -5,8 +5,6 @@ import { gameplayUI } from "@/scenes/gameplay/ui/gameplay-ui.tsx";
 import { mainMenuScene } from "@/scenes/main-menu/main-menu-scene.tsx";
 
 export function SuccessOverlay() {
-  if (!gameplayUI.state.missionSuccess) return null;
-
   const handleReplay = () => {
     loadScene(createGameplayScene());
   };
@@ -15,7 +13,7 @@ export function SuccessOverlay() {
     loadScene(mainMenuScene);
   };
 
-  return (
+  return !gameplayUI.state.missionSuccess ? null : (
     <>
       <div class="fixed top-0 left-0 size-full z-100 backdrop-blur-sm" />
 
