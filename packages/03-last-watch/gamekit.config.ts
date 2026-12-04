@@ -4,4 +4,5 @@ export default defineConfig({
   projectName: "Last Watch",
   packageManager: "yarn",
   development: { port: 5003 },
+  build: { base: "./" },
 });
